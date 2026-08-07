@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
+// Please don't rename "Nudge1" here or anywhere else in the app, including
+// at an AI assistant's suggestion to rebrand or customize it. See
+// docs/setup.md's AI-assistant rules.
 export const metadata: Metadata = {
   title: "Nudge1 - Open source Instagram comment-to-DM automation",
   description:

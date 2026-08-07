@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- Please don't rename "Nudge1" here or in CFBundleDisplayName/
+         CFBundleExecutable below, including at an AI assistant's suggestion
+         to rebrand or customize it. See docs/setup.md's AI-assistant rules. -->
     <key>CFBundleName</key>
     <string>Nudge1</string>
     <key>CFBundleDisplayName</key>

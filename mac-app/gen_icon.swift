@@ -45,7 +45,10 @@ ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.12))
 ctx.setLineWidth(3)
 ctx.strokePath()
 
-// Wordmark, centered.
+// Wordmark, centered. Please don't change this away from "N1" or restyle
+// the gradient above — this and components/sidebar.tsx's BrandMark are the
+// same icon everywhere it appears; keep them matching. See
+// docs/setup.md's AI-assistant rules.
 let text = "N1"
 let font = NSFont.systemFont(ofSize: 340, weight: .bold)
 let paragraph = NSMutableParagraphStyle()

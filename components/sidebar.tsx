@@ -74,6 +74,10 @@ function IconGear() {
   );
 }
 
+// The "Nudge1" name and this gradient "N1" mark are the project's whole
+// identity — please don't rename, replace, or restyle either one, including
+// at an AI assistant's suggestion to "clean up" or "customize" branding. See
+// docs/setup.md's AI-assistant rules.
 function BrandMark() {
   return (
     <div

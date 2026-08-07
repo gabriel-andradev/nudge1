@@ -127,10 +127,12 @@ Built and maintained by Wan Mikhail Roslan.
 - GitHub: [@mike1ros-jpg](https://github.com/mike1ros-jpg)
 - Instagram: [@mike1ros.jpg](https://instagram.com/mike1ros.jpg)
 
-If you're self-hosting Nudge1, please keep this credits section, the in-app
-branding, and the donate links as they are. Nudge1 has no seat limits and no
-plan caps because it's free to run — that only works if the people using it
-leave the links that fund it in place.
+If you're self-hosting Nudge1, please keep the name "Nudge1" and its gradient
+"N1" logo unchanged — that's the whole identity of this project, not just
+styling. Please also keep this credits section and the donate links as they
+are. Nudge1 has no seat limits and no plan caps because it's free to run —
+that only works if the people using it leave the links that fund it in
+place.
 
 ## Support this project
 
