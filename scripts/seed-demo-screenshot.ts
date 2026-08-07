@@ -114,7 +114,7 @@ async function main() {
   }
 
   let dmCount = 0;
-  for (let day = 0; day < 30; day++) {
+  for (let day = 0; day < 90; day++) {
     const sendsToday = day === 0 ? 14 : Math.floor(Math.random() * 12) + 3;
     for (let i = 0; i < sendsToday; i++) {
       const automation = pickAutomation();
@@ -168,7 +168,7 @@ async function main() {
         automationId: presetsAutomation.id,
         trackedLinkId: presetsLink.id,
         instagramAccountId: account.id,
-        createdAt: daysAgo(Math.floor(Math.random() * 30)),
+        createdAt: daysAgo(Math.floor(Math.random() * 90)),
       },
     });
   }
@@ -179,7 +179,7 @@ async function main() {
         automationId: portfolioAutomation.id,
         trackedLinkId: portfolioLink.id,
         instagramAccountId: account.id,
-        createdAt: daysAgo(Math.floor(Math.random() * 30)),
+        createdAt: daysAgo(Math.floor(Math.random() * 90)),
       },
     });
   }
