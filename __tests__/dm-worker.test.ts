@@ -188,10 +188,6 @@ beforeEach(() => {
   mockDecryptToken.mockReturnValue("decrypted_token");
   mockMatchKeywords.mockReturnValue({ matched: true, matchedKeyword: "LINK" });
   mockReserveWorkspaceDMSend.mockResolvedValue({
-    allowed: true,
-    reserved: true,
-    remaining: 100,
-    limit: 2000,
     periodStart: usagePeriodStart,
   });
   mockReserveDMSlot.mockResolvedValue({
@@ -296,27 +292,6 @@ describe("DM Worker — Full Pipeline", () => {
 
     expect(mockSendPrivateReply).not.toHaveBeenCalled();
     expect(mockReserveWorkspaceDMSend).not.toHaveBeenCalled();
-  });
-
-  it("should skip when monthly plan limit is reached", async () => {
-    mockReserveWorkspaceDMSend.mockResolvedValue({
-      allowed: false,
-      reserved: false,
-      remaining: 0,
-      limit: 100,
-      periodStart: usagePeriodStart,
-    });
-
-    const processor = getProcessor();
-    await processor(createMockJob());
-
-    expect(mockReserveDMSlot).not.toHaveBeenCalled();
-    expect(mockSendPrivateReply).not.toHaveBeenCalled();
-    expect(mockPrisma.dmLog.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: "SKIPPED_PLAN_LIMIT" }),
-      })
-    );
   });
 
   it("should requeue and release monthly usage when rate limited", async () => {

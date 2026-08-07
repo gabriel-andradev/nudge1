@@ -86,7 +86,7 @@ describe("campaign analytics helpers", () => {
         { status: "SENT", _count: 20 },
         { status: "FAILED", _count: 2 },
         { status: "SKIPPED_RATE_LIMIT", _count: 3 },
-        { status: "SKIPPED_PLAN_LIMIT", _count: 1 },
+        { status: "SKIPPED_NO_MATCH", _count: 1 },
       ])
     ).toEqual({ sent: 20, skipped: 4, failed: 2 });
   });

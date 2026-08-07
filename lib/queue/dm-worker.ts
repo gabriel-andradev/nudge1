@@ -109,7 +109,6 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
     // Skip only when there is genuinely nothing left to do. A comment whose DM
     // already sent but whose public reply never posted (e.g. it hit a rate
     // limit) must still come back so the public reply can be retried.
-    if (existingLog?.status === "SKIPPED_PLAN_LIMIT") continue;
     if (alreadyDmd && (alreadyPublicReplied || !automation.publicReplyEnabled)) {
       continue;
     }
@@ -308,22 +307,6 @@ async function processComment(job: Job<ProcessCommentJob>): Promise<void> {
     let dmSent = false;
     try {
     const usage = await reserveWorkspaceDMSend(automation.workspaceId);
-    if (!usage.allowed) {
-      await prisma.dmLog.update({
-        where: {
-          automationId_commentId: {
-            automationId: automation.id,
-            commentId,
-          },
-        },
-        data: {
-          status: "SKIPPED_PLAN_LIMIT",
-          matchedKeyword: matchResult.matchedKeyword,
-          errorMessage: `Monthly DM limit reached (${usage.limit})`,
-        },
-      });
-      continue;
-    }
 
     let rateLimit;
     try {
@@ -578,26 +561,6 @@ async function processFollowPostback(
   }
 
   const usage = await reserveWorkspaceDMSend(automation.workspaceId);
-  if (!usage.allowed) {
-    await prisma.dmLog.upsert({
-      where: {
-        automationId_commentId: { automationId: automation.id, commentId: dedupeId },
-      },
-      create: {
-        workspaceId: automation.workspaceId,
-        automationId: automation.id,
-        instagramAccountId: automation.instagramAccountId,
-        commenterId: userId,
-        commenterName,
-        commentText: "(button tap)",
-        commentId: dedupeId,
-        status: "SKIPPED_PLAN_LIMIT",
-        errorMessage: `Monthly DM limit reached (${usage.limit})`,
-      },
-      update: { status: "SKIPPED_PLAN_LIMIT" },
-    });
-    return;
-  }
 
   try {
     const followText = renderMessageWithTracking({
@@ -704,26 +667,6 @@ async function processRevealPostback(
   }
 
   const usage = await reserveWorkspaceDMSend(automation.workspaceId);
-  if (!usage.allowed) {
-    await prisma.dmLog.upsert({
-      where: {
-        automationId_commentId: { automationId: automation.id, commentId: dedupeId },
-      },
-      create: {
-        workspaceId: automation.workspaceId,
-        automationId: automation.id,
-        instagramAccountId: automation.instagramAccountId,
-        commenterId: userId,
-        commenterName,
-        commentText: "(button tap)",
-        commentId: dedupeId,
-        status: "SKIPPED_PLAN_LIMIT",
-        errorMessage: `Monthly DM limit reached (${usage.limit})`,
-      },
-      update: { status: "SKIPPED_PLAN_LIMIT" },
-    });
-    return;
-  }
 
   const primaryLink = automation.trackedLinks[0];
 

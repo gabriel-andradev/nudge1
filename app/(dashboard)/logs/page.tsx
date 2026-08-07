@@ -29,15 +29,7 @@ interface Pagination {
   totalPages: number;
 }
 
-const STATUS_FILTERS = [
-  "ALL",
-  "SENT",
-  "FAILED",
-  "PENDING",
-  "SKIPPED_RATE_LIMIT",
-  "SKIPPED_PLAN_LIMIT",
-  "SKIPPED_DEDUP",
-];
+const STATUS_FILTERS = ["ALL", "SENT", "FAILED", "PENDING", "SKIPPED_RATE_LIMIT"];
 
 export default function LogsPage() {
   const [logs, setLogs] = useState<DmLog[]>([]);

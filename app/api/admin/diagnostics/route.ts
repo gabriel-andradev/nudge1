@@ -46,12 +46,7 @@ export async function GET() {
       where: {
         workspaceId,
         status: {
-          in: [
-            "FAILED",
-            "SKIPPED_RATE_LIMIT",
-            "SKIPPED_PLAN_LIMIT",
-            "SKIPPED_NO_MATCH",
-          ],
+          in: ["FAILED", "SKIPPED_RATE_LIMIT", "SKIPPED_NO_MATCH"],
         },
       },
       orderBy: { updatedAt: "desc" },
