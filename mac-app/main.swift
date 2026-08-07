@@ -1,0 +1,518 @@
+import Cocoa
+import WebKit
+
+// build.sh bakes the repo's actual path in at build time (Resources/
+// project-dir.txt), since the repo isn't guaranteed to be cloned to any
+// particular location. Falls back to ~/Desktop/nudge1 for anyone who
+// hand-built without going through build.sh.
+let PROJECT_DIR: String = {
+    if let path = Bundle.main.path(forResource: "project-dir", ofType: "txt"),
+       let raw = try? String(contentsOfFile: path, encoding: .utf8) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+    }
+    return NSHomeDirectory() + "/Desktop/nudge1"
+}()
+let LOG_PATH = NSHomeDirectory() + "/Library/Logs/nudge1-worker.log"
+let SITE_URL_DEFAULTS_KEY = "nudge1SiteURL"
+
+extension NSToolbarItem.Identifier {
+    static let back = NSToolbarItem.Identifier("back")
+    static let forward = NSToolbarItem.Identifier("forward")
+    static let reload = NSToolbarItem.Identifier("reload")
+    static let urlField = NSToolbarItem.Identifier("urlField")
+    static let workerToggle = NSToolbarItem.Identifier("workerToggle")
+}
+
+// macOS 26's toolbar chrome overrides NSButton's bezelColor with its own
+// "Liquid Glass" tint, so a plain colored bezel button doesn't actually show
+// green/red there. Drawing the pill by hand sidesteps that entirely.
+class WorkerStatusButton: NSButton {
+    var fillColor: NSColor = .systemGray {
+        didSet { needsDisplay = true }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        fillColor.setFill()
+        path.fill()
+
+        let attrs: [NSAttributedString.Key: Any] = [
+            .foregroundColor: NSColor.white,
+            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        ]
+        let str = title as NSString
+        let size = str.size(withAttributes: attrs)
+        let rect = NSRect(
+            x: (bounds.width - size.width) / 2,
+            y: (bounds.height - size.height) / 2,
+            width: size.width,
+            height: size.height
+        )
+        str.draw(in: rect, withAttributes: attrs)
+    }
+}
+
+class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSTextFieldDelegate {
+    var window: NSWindow!
+    var webView: WKWebView!
+    var statusItem: NSStatusItem!
+    var workerProcess: Process?
+    var caffeinateProcess: Process?
+    var workerToolbarButton: WorkerStatusButton?
+    var urlTextField: NSTextField?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
+        setupMainMenu()
+        setupWindow()
+        setupStatusItem()
+        webView.load(URLRequest(url: resolveSiteURL()))
+        startWorker()
+
+        // Force the window to the front on a later runloop tick, past any
+        // state-restoration/activation races that can otherwise leave a
+        // freshly created window ordered-in but not actually visible.
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            self.window.makeKeyAndOrderFront(nil)
+            self.window.orderFrontRegardless()
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        stopWorker()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        // Keep the worker (and menu bar controls) alive when the window closes.
+        false
+    }
+
+    // MARK: - Site URL
+    //
+    // Not hardcoded, because this app is meant to be built by anyone
+    // self-hosting Nudge1, pointed at their own deployment. Priority:
+    // 1. A URL the user set later via "Change Site URL..."
+    // 2. site-url.txt, bundled into Resources at build time — this is what
+    //    an AI-assistant-driven setup writes automatically, so building
+    //    and launching the app needs zero manual input.
+    // 3. An interactive prompt, only for someone who ran build.sh by hand
+    //    without filling in site-url.txt first.
+
+    func resolveSiteURL() -> URL {
+        if let saved = UserDefaults.standard.string(forKey: SITE_URL_DEFAULTS_KEY),
+           let url = URL(string: saved) {
+            return url
+        }
+        if let bundled = Bundle.main.path(forResource: "site-url", ofType: "txt"),
+           let raw = try? String(contentsOfFile: bundled, encoding: .utf8) {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let url = URL(string: trimmed), url.host != nil {
+                return url
+            }
+        }
+        return promptForSiteURL()
+    }
+
+    @discardableResult
+    func promptForSiteURL() -> URL {
+        while true {
+            let alert = NSAlert()
+            alert.messageText = "Where did you deploy Nudge1?"
+            alert.informativeText = "Enter the URL Vercel gave you, e.g. your-app.vercel.app"
+            alert.addButton(withTitle: "Continue")
+            let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+            input.placeholderString = "your-app.vercel.app"
+            alert.accessoryView = input
+            NSApp.activate(ignoringOtherApps: true)
+            alert.window.makeFirstResponder(input)
+            alert.runModal()
+
+            let raw = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !raw.isEmpty else { continue }
+            let candidate = raw.contains("://") ? raw : "https://\(raw)"
+            guard let url = URL(string: candidate), url.host != nil else { continue }
+
+            UserDefaults.standard.set(candidate, forKey: SITE_URL_DEFAULTS_KEY)
+            return url
+        }
+    }
+
+    @objc func changeSiteURLAction() {
+        UserDefaults.standard.removeObject(forKey: SITE_URL_DEFAULTS_KEY)
+        webView.load(URLRequest(url: promptForSiteURL()))
+    }
+
+    // MARK: - UI setup
+
+    func setupMainMenu() {
+        let mainMenu = NSMenu()
+
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Quit Nudge1", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenuItem.submenu = appMenu
+
+        let editMenuItem = NSMenuItem()
+        mainMenu.addItem(editMenuItem)
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenuItem.submenu = editMenu
+
+        let viewMenuItem = NSMenuItem()
+        mainMenu.addItem(viewMenuItem)
+        let viewMenu = NSMenu(title: "View")
+        viewMenu.addItem(withTitle: "Reload", action: #selector(reloadAction), keyEquivalent: "r")
+        viewMenu.addItem(withTitle: "Change Site URL...", action: #selector(changeSiteURLAction), keyEquivalent: "")
+        viewMenuItem.submenu = viewMenu
+
+        NSApp.mainMenu = mainMenu
+    }
+
+    func setupWindow() {
+        let screenSize = NSScreen.main?.frame.size ?? NSSize(width: 1280, height: 800)
+        let winSize = NSSize(width: min(1280, screenSize.width - 100), height: min(860, screenSize.height - 100))
+        window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: winSize),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered, defer: false)
+        window.title = "Nudge1"
+        window.center()
+        window.delegate = self
+        window.isRestorable = false
+        window.appearance = NSAppearance(named: .darkAqua)
+
+        webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        window.contentView = webView
+
+        let toolbar = NSToolbar(identifier: "MainToolbar")
+        toolbar.delegate = self
+        toolbar.displayMode = .iconAndLabel
+        window.toolbar = toolbar
+
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func setupStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        refreshStatusItem()
+    }
+
+    func buildStatusMenu() -> NSMenu {
+        let menu = NSMenu()
+        let running = workerProcess != nil
+        let statusLabel = NSMenuItem(title: running ? "Worker: Running" : "Worker: Stopped", action: nil, keyEquivalent: "")
+        statusLabel.isEnabled = false
+        menu.addItem(statusLabel)
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(withTitle: "Start Worker", action: #selector(startWorkerAction), keyEquivalent: "")
+        menu.addItem(withTitle: "Stop Worker", action: #selector(stopWorkerAction), keyEquivalent: "")
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(withTitle: "Open Dashboard", action: #selector(showWindowAction), keyEquivalent: "")
+        menu.addItem(withTitle: "View Worker Logs", action: #selector(openLogsAction), keyEquivalent: "")
+        menu.addItem(NSMenuItem.separator())
+        menu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        return menu
+    }
+
+    func refreshStatusItem() {
+        let running = workerProcess != nil
+        statusItem.button?.title = running ? "\u{25CF} OR" : "\u{25CB} OR"
+        statusItem.menu = buildStatusMenu()
+
+        if let button = workerToolbarButton {
+            button.title = running ? "Worker: Running" : "Worker: Stopped"
+            button.fillColor = running ? .systemGreen : .systemRed
+            button.needsDisplay = true
+        }
+    }
+
+    // MARK: - Toolbar
+
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        switch itemIdentifier {
+        case .back:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Back"
+            item.view = NSButton(image: NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Back")!, target: self, action: #selector(backAction))
+            return item
+        case .forward:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Forward"
+            item.view = NSButton(image: NSImage(systemSymbolName: "chevron.right", accessibilityDescription: "Forward")!, target: self, action: #selector(forwardAction))
+            return item
+        case .reload:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Reload"
+            item.view = NSButton(image: NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: "Reload")!, target: self, action: #selector(reloadAction))
+            return item
+        case .urlField:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Go to link"
+            let field = NSTextField()
+            field.placeholderString = "Paste a link (e.g. a magic-link email) and press Return"
+            field.delegate = self
+            field.target = self
+            field.action = #selector(loadURLFromField)
+            field.bezelStyle = .roundedBezel
+            field.widthAnchor.constraint(equalToConstant: 420).isActive = true
+            urlTextField = field
+            item.view = field
+            return item
+        case .workerToggle:
+            let item = NSToolbarItem(itemIdentifier: itemIdentifier)
+            item.label = "Worker"
+            let btn = WorkerStatusButton(title: "Worker: Stopped", target: self, action: #selector(toggleWorkerAction))
+            btn.isBordered = false
+            btn.setButtonType(.momentaryChange)
+            btn.widthAnchor.constraint(equalToConstant: 140).isActive = true
+            btn.heightAnchor.constraint(equalToConstant: 24).isActive = true
+            workerToolbarButton = btn
+            item.view = btn
+            return item
+        default:
+            return nil
+        }
+    }
+
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.urlField, .back, .forward, .reload, .flexibleSpace, .workerToggle]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.urlField, .back, .forward, .reload, .flexibleSpace, .workerToggle]
+    }
+
+    // MARK: - Actions
+
+    @objc func startWorkerAction() { startWorker() }
+    @objc func stopWorkerAction() { confirmStopWorker() }
+    @objc func toggleWorkerAction() { workerProcess != nil ? confirmStopWorker() : startWorker() }
+
+    // Stopping pauses live DM delivery, so guard against an accidental click
+    // with a confirmation. Cancel is the default (Return-key-safe) button;
+    // Stop Worker requires an explicit click, per Apple's HIG for cautionary actions.
+    func confirmStopWorker() {
+        guard workerProcess != nil else { return }
+        let alert = NSAlert()
+        alert.messageText = "Stop the worker?"
+        alert.informativeText = "New comments won't get DM replies until you start it again."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Stop Worker")
+
+        if let window = window, window.isVisible {
+            alert.beginSheetModal(for: window) { [weak self] response in
+                if response == .alertSecondButtonReturn {
+                    self?.stopWorker()
+                }
+            }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            if alert.runModal() == .alertSecondButtonReturn {
+                stopWorker()
+            }
+        }
+    }
+    @objc func reloadAction() { webView.reload() }
+
+    @objc func loadURLFromField() {
+        guard let text = urlTextField?.stringValue.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty else { return }
+        let candidate = text.contains("://") ? text : "https://\(text)"
+        guard let url = URL(string: candidate) else { return }
+        webView.load(URLRequest(url: url))
+        urlTextField?.stringValue = ""
+        window.makeFirstResponder(webView)
+    }
+    @objc func backAction() { webView.goBack() }
+    @objc func forwardAction() { webView.goForward() }
+
+    @objc func showWindowAction() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func openLogsAction() {
+        NSWorkspace.shared.open(URL(fileURLWithPath: LOG_PATH))
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender.orderOut(nil)
+        return false
+    }
+
+    // MARK: - Worker process management
+
+    func startWorker() {
+        guard workerProcess == nil else { return }
+
+        if !FileManager.default.fileExists(atPath: LOG_PATH) {
+            FileManager.default.createFile(atPath: LOG_PATH, contents: nil)
+        }
+        guard let logHandle = FileHandle(forWritingAtPath: LOG_PATH) else { return }
+        logHandle.seekToEndOfFile()
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        // A login shell (-l) sources the user's profile so PATH includes
+        // Homebrew's npm/node — GUI-launched apps don't inherit Terminal's PATH.
+        process.arguments = ["-l", "-c", "cd \(PROJECT_DIR) && npm run worker"]
+        process.standardOutput = logHandle
+        process.standardError = logHandle
+        process.terminationHandler = { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.workerProcess = nil
+                self?.refreshStatusItem()
+            }
+        }
+        do {
+            try process.run()
+            workerProcess = process
+            startCaffeinate(watchingPid: process.processIdentifier)
+        } catch {
+            NSLog("Failed to start worker: \(error)")
+        }
+        refreshStatusItem()
+    }
+
+    // Keeps the system (not the display) awake for exactly as long as the
+    // worker's shell process is alive: -i blocks idle sleep, -s blocks sleep
+    // while on AC power, -w ties the assertion to the worker's PID so
+    // caffeinate exits on its own the moment the worker does. This does not
+    // override a closed laptop lid without an external display attached —
+    // that's a hardware-level sleep macOS enforces regardless.
+    func startCaffeinate(watchingPid pid: Int32) {
+        let caffeinate = Process()
+        caffeinate.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
+        caffeinate.arguments = ["-i", "-s", "-w", String(pid)]
+        try? caffeinate.run()
+        caffeinateProcess = caffeinate
+    }
+
+    func stopWorker() {
+        let pid = workerProcess?.processIdentifier
+        workerProcess?.terminate()
+        workerProcess = nil
+        caffeinateProcess?.terminate()
+        caffeinateProcess = nil
+        // terminate() signals npm directly (zsh execs into it rather than
+        // forking, for a single `-c` command), but npm's own tsx/node
+        // children can survive as orphans. npm starts as its own process
+        // group leader, so killing that whole group catches every
+        // descendant regardless of depth — scoped to just this worker's
+        // tree. A blanket `pkill -f dm-worker.ts` would also kill a second
+        // Nudge1 instance's worker (e.g. while testing a build).
+        if let pid = pid {
+            let killProcess = Process()
+            killProcess.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+            killProcess.arguments = ["-g", String(pid)]
+            try? killProcess.run()
+        }
+        refreshStatusItem()
+    }
+
+    // MARK: - WKNavigationDelegate
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        decisionHandler(.allow)
+    }
+
+    // MARK: - WKUIDelegate (target="_blank" / window.open)
+    //
+    // Without this, WKWebView silently drops any navigationAction that
+    // wants a new window (target="_blank" links, window.open()) — the
+    // click just does nothing, no error. Route those out to the user's
+    // default browser instead of trying to spawn a second WKWebView.
+    func webView(
+        _ webView: WKWebView,
+        createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction,
+        windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if let url = navigationAction.request.url {
+            NSWorkspace.shared.open(url)
+        }
+        return nil
+    }
+
+    // MARK: - WKUIDelegate (JS alert/confirm/prompt)
+    //
+    // WKWebView shows nothing for window.alert/confirm/prompt unless a
+    // uiDelegate implements these — without it, a page's confirm() just
+    // returns undefined silently, which reads as "the button does nothing"
+    // (this is exactly what broke the dashboard's delete-campaign button).
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping () -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "OK")
+        if window.isVisible {
+            alert.beginSheetModal(for: window) { _ in completionHandler() }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+            completionHandler()
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        if window.isVisible {
+            alert.beginSheetModal(for: window) { response in
+                completionHandler(response == .alertFirstButtonReturn)
+            }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            completionHandler(alert.runModal() == .alertFirstButtonReturn)
+        }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        runJavaScriptTextInputPanelWithPrompt prompt: String,
+        defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping (String?) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.messageText = prompt
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        input.stringValue = defaultText ?? ""
+        alert.accessoryView = input
+        NSApp.activate(ignoringOtherApps: true)
+        let response = alert.runModal()
+        completionHandler(response == .alertFirstButtonReturn ? input.stringValue : nil)
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()
