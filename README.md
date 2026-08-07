@@ -8,6 +8,8 @@ Open-sourced ManyChat for Instagram comment-to-DM automation.
 [![Stars](https://img.shields.io/github/stars/mike1ros-jpg/nudge1?style=flat&color=black)](https://github.com/mike1ros-jpg/nudge1/stargazers)
 [![Built with Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
 
+![The Campaigns dashboard, showing stats, keywords, recent activity, and campaign cards](docs/assets/screenshot-campaigns.png)
+
 </div>
 
 Someone comments `LINK` on your reel, and they get a DM with your link a second later. That is the whole idea. Nudge1 watches the comments on your Instagram posts, and when a comment matches a keyword you set, it sends that person a private reply through the official Meta API. You can also post a public reply under the comment at the same time.
