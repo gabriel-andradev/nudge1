@@ -17,6 +17,7 @@ export function proxy(request: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
   const isLogin = pathname === "/login";
+  const isMarketingHome = pathname === "/";
   const isAuthenticated = hasSessionCookie(request);
 
   if (isProtected && !isAuthenticated) {
@@ -26,7 +27,14 @@ export function proxy(request: NextRequest) {
   }
 
   if (isLogin && isAuthenticated) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/campaigns", request.url));
+  }
+
+  // A signed-in visitor lands straight in the app instead of the marketing
+  // page — this is a self-hosted instance for one person/team, not a public
+  // site with strangers landing on it while logged in.
+  if (isMarketingHome && isAuthenticated) {
+    return NextResponse.redirect(new URL("/campaigns", request.url));
   }
 
   return NextResponse.next();
@@ -34,6 +42,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
     "/automations/:path*",
     "/logs/:path*",
