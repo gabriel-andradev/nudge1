@@ -15,7 +15,7 @@ async function main() {
   const user = await prisma.user.create({
     data: {
       name: "Demo Creator",
-      email: "demo@studio.store",
+      email: "demo@example.com",
       emailVerified: new Date(),
     },
   });
@@ -31,10 +31,10 @@ async function main() {
 
   const workspace = await prisma.workspace.create({
     data: {
-      name: "Studio Store",
+      name: "Demo Workspace",
       ownerId: user.id,
       utcOffsetMinutes: 480,
-      dmsSentThisPeriod: 812,
+      dmsSentThisPeriod: 3120,
     },
   });
 
@@ -46,76 +46,82 @@ async function main() {
     data: {
       workspaceId: workspace.id,
       instagramId: "17800000000000001",
-      username: "studio.store",
-      name: "Studio Store",
+      username: "mike1ros.jpg",
+      name: "mike1ros.jpg",
       accessToken: "demo-not-a-real-token",
       tokenExpiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 45),
       webhookSubscribed: true,
     },
   });
 
-  const linkGuide = await prisma.automation.create({
+  const presetsAutomation = await prisma.automation.create({
     data: {
       workspaceId: workspace.id,
       instagramAccountId: account.id,
-      name: "Spring drop reel",
-      goal: "Send the size guide to anyone who comments GUIDE",
+      name: "Preset pack reel",
+      goal: "Send the preset pack to anyone who comments PRESETS",
       postUrl: "https://instagram.com/p/demo1",
-      keywords: ["GUIDE", "SIZE"],
-      dmMessage: "Hey {username}! Here's our size guide 👉 studio.store/guide",
+      keywords: ["PRESETS", "PACK"],
+      dmMessage: "Hey {username}! Here's the preset pack 👉 link in bio",
       publicReplyEnabled: true,
       publicReplyMessage: "Sent! Check your DMs 📩",
       isActive: true,
     },
   });
 
-  const linkAutomation = await prisma.automation.create({
+  const portfolioAutomation = await prisma.automation.create({
     data: {
       workspaceId: workspace.id,
       instagramAccountId: account.id,
-      name: "Restock haul",
-      goal: "Send the restock link to anyone who comments LINK",
+      name: "Portfolio inquiries",
+      goal: "Send the portfolio link to anyone who comments PORTFOLIO",
       postUrl: "https://instagram.com/p/demo2",
-      keywords: ["LINK"],
-      dmMessage: "It's back! Grab yours here 👉 studio.store/restock",
+      keywords: ["PORTFOLIO"],
+      dmMessage: "Thanks for asking! Here's my portfolio 👉 link in bio",
       isActive: true,
     },
   });
 
-  const draftAutomation = await prisma.automation.create({
+  const btsAutomation = await prisma.automation.create({
     data: {
       workspaceId: workspace.id,
       instagramAccountId: account.id,
-      name: "Behind the studio",
+      name: "Behind the lens",
       goal: "Send a BTS discount code",
       postUrl: "https://instagram.com/p/demo3",
-      keywords: ["CODE"],
-      dmMessage: "Use code STUDIO10 for 10% off 👉 studio.store",
+      keywords: ["BTS"],
+      dmMessage: "Use code LENS10 for 10% off prints 👉 link in bio",
       isActive: false,
     },
   });
 
   const commenters = [
-    "maya.co",
-    "jordan.k",
-    "the_realmarco",
-    "aisha.does.style",
-    "leo__wong",
-    "ravi.creates",
-    "sophie.b",
-    "danny_on_ig",
+    "maya.co", "jordan.k", "the_realmarco", "aisha.does.style", "leo__wong",
+    "ravi.creates", "sophie.b", "danny_on_ig", "priya.shoots", "nathan.codes",
+    "olivia_travels", "hiro.tanaka", "ella.makes", "marcus_films", "zara.k",
+    "tomas.rivera", "yuki.snaps", "chloe.designs", "kwame.o", "isla.moon",
+    "felix.reads", "nadia.creates", "omar.builds", "lily.wanders", "theo.codes",
+    "amara.styles", "victor.shoots", "ingrid.paints", "sam.travels", "noor.designs",
   ];
-  const automations = [linkGuide, linkAutomation, draftAutomation];
-  const keywordFor = (a: typeof linkGuide) => a.keywords[0];
+  const automations = [presetsAutomation, portfolioAutomation, btsAutomation];
+  const weights = [0.5, 0.35, 0.15]; // presets is the busiest, BTS the quietest
+
+  function pickAutomation() {
+    const r = Math.random();
+    if (r < weights[0]) return automations[0];
+    if (r < weights[0] + weights[1]) return automations[1];
+    return automations[2];
+  }
 
   let dmCount = 0;
-  for (let day = 0; day < 14; day++) {
-    const sendsToday = day === 0 ? 6 : Math.floor(Math.random() * 5) + 1;
+  for (let day = 0; day < 30; day++) {
+    const sendsToday = day === 0 ? 14 : Math.floor(Math.random() * 12) + 3;
     for (let i = 0; i < sendsToday; i++) {
-      const automation = automations[Math.floor(Math.random() * 2)]; // active ones only
+      const automation = pickAutomation();
       const commenter = commenters[Math.floor(Math.random() * commenters.length)];
       const createdAt = daysAgo(day, 9 + Math.floor(Math.random() * 10));
-      const isFailed = Math.random() < 0.05;
+      const roll = Math.random();
+      const status = roll < 0.92 ? "SENT" : roll < 0.97 ? "FAILED" : "SKIPPED_RATE_LIMIT";
       dmCount++;
       await prisma.dmLog.create({
         data: {
@@ -124,13 +130,13 @@ async function main() {
           instagramAccountId: account.id,
           commenterId: `ig_${commenter}_${dmCount}`,
           commenterName: commenter,
-          commentText: keywordFor(automation) + " please!",
+          commentText: automation.keywords[0] + " please!",
           commentId: `comment_${dmCount}`,
-          matchedKeyword: keywordFor(automation),
-          status: isFailed ? "FAILED" : "SENT",
+          matchedKeyword: automation.keywords[0],
+          status,
           attempts: 1,
-          dmSentAt: isFailed ? null : createdAt,
-          errorMessage: isFailed ? "Rate limited by Meta, retry scheduled" : null,
+          dmSentAt: status === "SENT" ? createdAt : null,
+          errorMessage: status === "FAILED" ? "Rate limited by Meta, retry scheduled" : null,
           createdAt,
           updatedAt: createdAt,
         },
@@ -138,21 +144,40 @@ async function main() {
     }
   }
 
-  const trackedLink = await prisma.trackedLink.create({
+  const presetsLink = await prisma.trackedLink.create({
     data: {
       workspaceId: workspace.id,
-      automationId: linkAutomation.id,
-      destinationUrl: "https://studio.store/restock",
-      slug: "demo-restock",
+      automationId: presetsAutomation.id,
+      destinationUrl: "https://example.com/presets",
+      slug: "demo-presets",
+    },
+  });
+  const portfolioLink = await prisma.trackedLink.create({
+    data: {
+      workspaceId: workspace.id,
+      automationId: portfolioAutomation.id,
+      destinationUrl: "https://example.com/portfolio",
+      slug: "demo-portfolio",
     },
   });
 
-  for (let i = 0; i < 340; i++) {
+  for (let i = 0; i < 640; i++) {
     await prisma.linkClick.create({
       data: {
         workspaceId: workspace.id,
-        automationId: linkAutomation.id,
-        trackedLinkId: trackedLink.id,
+        automationId: presetsAutomation.id,
+        trackedLinkId: presetsLink.id,
+        instagramAccountId: account.id,
+        createdAt: daysAgo(Math.floor(Math.random() * 30)),
+      },
+    });
+  }
+  for (let i = 0; i < 210; i++) {
+    await prisma.linkClick.create({
+      data: {
+        workspaceId: workspace.id,
+        automationId: portfolioAutomation.id,
+        trackedLinkId: portfolioLink.id,
         instagramAccountId: account.id,
         createdAt: daysAgo(Math.floor(Math.random() * 30)),
       },
@@ -160,6 +185,7 @@ async function main() {
   }
 
   console.log("Seeded demo workspace:", workspace.id);
+  console.log("Total DM logs:", dmCount);
   console.log("Session token to use as cookie value:", sessionToken);
 }
 

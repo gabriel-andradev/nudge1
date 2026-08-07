@@ -76,7 +76,15 @@ function IconGear() {
 
 function BrandMark() {
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white">
+    <div
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white"
+      // Matches mac-app/gen_icon.swift's Dock icon gradient exactly, so the
+      // brand mark looks like the same icon everywhere it appears.
+      style={{
+        background:
+          "linear-gradient(135deg, #FEDA75 0%, #FA7E1E 25%, #D62976 50%, #962FBF 75%, #4F5BD5 100%)",
+      }}
+    >
       N1
     </div>
   );
