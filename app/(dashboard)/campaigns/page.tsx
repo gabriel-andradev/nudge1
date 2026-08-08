@@ -376,12 +376,14 @@ export default function CampaignsPage() {
               <StatCard
                 label="Followers"
                 value={followerStats.current.toLocaleString()}
+                tone="followers"
                 size="lg"
               />
             )}
             <StatCard
               label="Active Campaigns"
               value={homeStats.activeAutomations}
+              tone="active"
               size="lg"
             />
             <StatCard
@@ -398,12 +400,6 @@ export default function CampaignsPage() {
             />
             <StatCard label="Contacts" value={homeStats.contactsCount} size="lg" />
           </div>
-          <Link
-            href="/statistics"
-            className="inline-flex items-center gap-1 text-sm text-accent hover:underline"
-          >
-            View full statistics →
-          </Link>
 
           {(homeStats.topKeywords.length > 0 || homeStats.recentLogs.length > 0) && (
             <div className="grid gap-4 lg:grid-cols-3">

@@ -7,7 +7,15 @@
  * sm for dense grids).
  */
 
-export type StatTone = "default" | "sent" | "clicks" | "ctr" | "failed" | "skipped";
+export type StatTone =
+  | "default"
+  | "sent"
+  | "clicks"
+  | "ctr"
+  | "failed"
+  | "skipped"
+  | "followers"
+  | "active";
 export type StatSize = "sm" | "lg";
 
 interface StatCardProps {
@@ -26,6 +34,10 @@ const toneClass: Record<StatTone, string> = {
   ctr: "text-stat-ctr",
   failed: "text-error",
   skipped: "text-warning",
+  // Reuse the CTR/warning hues here rather than adding new tokens — CTR
+  // itself isn't shown on the pages that use these two, so there's no clash.
+  followers: "text-stat-ctr",
+  active: "text-warning",
 };
 
 export default function StatCard({
