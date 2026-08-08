@@ -144,9 +144,6 @@ export default function StatisticsPage() {
       </div>
 
       <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
-        <StatCard label="DMs Sent" value={totalSent.toLocaleString()} tone="sent" size="lg" />
-        <StatCard label="Clicks" value={totalClicks.toLocaleString()} tone="clicks" size="lg" />
-        <StatCard label="Avg CTR" value={`${avgCtr}%`} tone="ctr" size="lg" />
         <StatCard
           label="Followers"
           value={data.currentFollowers != null ? data.currentFollowers.toLocaleString() : "—"}
@@ -154,6 +151,9 @@ export default function StatisticsPage() {
           trendUp={followersGained != null ? followersGained >= 0 : undefined}
           size="lg"
         />
+        <StatCard label="DMs Sent" value={totalSent.toLocaleString()} tone="sent" size="lg" />
+        <StatCard label="Clicks" value={totalClicks.toLocaleString()} tone="clicks" size="lg" />
+        <StatCard label="Avg CTR" value={`${avgCtr}%`} tone="ctr" size="lg" />
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">

@@ -110,10 +110,10 @@ const BMC_URL = "https://buymeacoffee.com/mike1ros.jpg";
 
 const navItems = [
   { label: "Campaigns", href: "/campaigns", icon: IconMegaphone },
+  { label: "Statistics", href: "/statistics", icon: IconChartBar },
   { label: "Inbox", href: "/inbox", icon: IconInbox },
   { label: "DM Logs", href: "/logs", icon: IconHistory },
   { label: "Diagnostics", href: "/diagnostics", icon: IconActivity },
-  { label: "Statistics", href: "/statistics", icon: IconChartBar },
   { label: "Settings", href: "/settings", icon: IconGear },
 ];
 
