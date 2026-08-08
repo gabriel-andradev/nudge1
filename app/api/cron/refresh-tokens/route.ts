@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/client";
 import { decryptToken, encryptToken } from "@/lib/meta/oauth";
 import { refreshLongLivedToken } from "@/lib/meta/client";
+import { checkAndSendAlerts } from "@/lib/alerts";
 
 const DAYS_BEFORE_EXPIRY = 10;
 
@@ -97,11 +98,24 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const alertableWorkspaces = await prisma.workspace.findMany({
+    where: { alertsEnabled: true },
+    select: { id: true },
+  });
+  for (const workspace of alertableWorkspaces) {
+    try {
+      await checkAndSendAlerts(workspace.id);
+    } catch (err) {
+      console.error(`[Cron] Failed to check/send alerts for workspace ${workspace.id}:`, err);
+    }
+  }
+
   return NextResponse.json({
     success: true,
     data: {
       totalProcessed: accountsToRefresh.length,
       workspacesReset: usageReset.count,
+      alertsChecked: alertableWorkspaces.length,
       results,
     },
   });

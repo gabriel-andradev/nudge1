@@ -26,7 +26,12 @@ export async function GET(request: NextRequest) {
 
   const workspaceMeta = await prisma.workspace.findUnique({
     where: { id: workspaceId },
-    select: { name: true, dmsSentThisPeriod: true, utcOffsetMinutes: true },
+    select: {
+      name: true,
+      dmsSentThisPeriod: true,
+      utcOffsetMinutes: true,
+      alertsEnabled: true,
+    },
   });
   const utcOffsetMinutes = workspaceMeta?.utcOffsetMinutes ?? DEFAULT_UTC_OFFSET_MINUTES;
 

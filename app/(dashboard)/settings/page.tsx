@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AccountOption } from "@/components/account-select";
 import { formatGmtLabel } from "@/lib/utils/timezone";
+import { classifyTokenExpiry } from "@/lib/token-expiry";
 
 type InstagramAccount = AccountOption & {
   tokenExpiresAt: string | null;
@@ -14,6 +15,7 @@ interface SettingsData {
     name: string;
     dmsSentThisPeriod: number;
     utcOffsetMinutes: number;
+    alertsEnabled: boolean;
   };
 }
 
@@ -52,6 +54,9 @@ type TabId = (typeof TABS)[number]["id"];
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabId>("accounts");
+  // Captured once at mount rather than read live during render, per the
+  // React purity rule against calling Date.now() in a component body.
+  const [now] = useState(() => Date.now());
 
   // Pick up ?tab= on first load (e.g. linked from the sidebar) without
   // pulling in useSearchParams / a Suspense boundary for a one-time read.
@@ -90,6 +95,21 @@ export default function SettingsPage() {
   const [timezoneSaved, setTimezoneSaved] = useState(false);
   const [timezoneError, setTimezoneError] = useState<string | null>(null);
 
+  const [nameInput, setNameInput] = useState("");
+  const [nameSaving, setNameSaving] = useState(false);
+  const [nameSaved, setNameSaved] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+
+  const [alertsSaving, setAlertsSaving] = useState(false);
+  const [alertsError, setAlertsError] = useState<string | null>(null);
+
+  const [exporting, setExporting] = useState(false);
+
+  const [resetConfirmInput, setResetConfirmInput] = useState("");
+  const [resetSaving, setResetSaving] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetDone, setResetDone] = useState(false);
+
   useEffect(() => {
     fetch("/api/instagram/accounts")
       .then((res) => res.json())
@@ -108,7 +128,10 @@ export default function SettingsPage() {
     fetch("/api/dashboard/stats")
       .then((res) => res.json())
       .then((payload) => {
-        if (payload.success) setData(payload.data);
+        if (payload.success) {
+          setData(payload.data);
+          setNameInput(payload.data.workspace.name);
+        }
       })
       .finally(() => setUsageLoading(false));
   }, []);
@@ -131,6 +154,81 @@ export default function SettingsPage() {
       setTimezoneError(payload.error ?? "Could not update timezone");
     }
     setTimezoneSaving(false);
+  }
+
+  async function updateWorkspaceName(event: React.FormEvent) {
+    event.preventDefault();
+    if (!data) return;
+    setNameSaving(true);
+    setNameSaved(false);
+    setNameError(null);
+    const res = await fetch("/api/workspace/name", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: nameInput }),
+    });
+    const payload = await res.json();
+    if (payload.success) {
+      setData({ ...data, workspace: { ...data.workspace, name: payload.data.name } });
+      setNameInput(payload.data.name);
+      setNameSaved(true);
+    } else {
+      setNameError(payload.error ?? "Could not update name");
+    }
+    setNameSaving(false);
+  }
+
+  async function updateAlertsEnabled(alertsEnabled: boolean) {
+    if (!data) return;
+    setAlertsSaving(true);
+    setAlertsError(null);
+    const res = await fetch("/api/workspace/alerts", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ alertsEnabled }),
+    });
+    const payload = await res.json();
+    if (payload.success) {
+      setData({ ...data, workspace: { ...data.workspace, alertsEnabled } });
+    } else {
+      setAlertsError(payload.error ?? "Could not update alert settings");
+    }
+    setAlertsSaving(false);
+  }
+
+  async function exportData() {
+    setExporting(true);
+    try {
+      const res = await fetch("/api/workspace/export");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nudge1-data-export.xlsx";
+      link.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  async function resetWorkspaceData(event: React.FormEvent) {
+    event.preventDefault();
+    setResetSaving(true);
+    setResetError(null);
+    const res = await fetch("/api/workspace/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ confirmName: resetConfirmInput }),
+    });
+    const payload = await res.json();
+    if (payload.success) {
+      setResetDone(true);
+      setResetConfirmInput("");
+    } else {
+      setResetError(payload.error ?? "Could not reset data");
+    }
+    setResetSaving(false);
   }
 
   async function disconnectInstagram(instagramAccountId: string) {
@@ -217,8 +315,41 @@ export default function SettingsPage() {
             (usageLoading ? (
               <div className="panel p-8 h-64" />
             ) : (
-              <section className="panel p-6">
-                <div className="py-3">
+              <div className="space-y-6">
+              <section className="panel p-6 divide-y divide-border">
+                <form onSubmit={updateWorkspaceName} className="pb-5">
+                  <p className="text-sm font-medium text-foreground">
+                    Workspace name
+                  </p>
+                  <p className="text-xs text-muted mt-0.5">
+                    Shown to teammates you invite — not visible to anyone
+                    outside your workspace.
+                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <input
+                      type="text"
+                      value={nameInput}
+                      onChange={(event) => setNameInput(event.target.value)}
+                      disabled={nameSaving}
+                      className="rounded border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent/40 disabled:opacity-50"
+                    />
+                    <button
+                      type="submit"
+                      disabled={nameSaving || !nameInput.trim() || nameInput === data?.workspace.name}
+                      className="rounded bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                    >
+                      {nameSaving ? "Saving..." : "Save"}
+                    </button>
+                    {nameSaved && !nameSaving && (
+                      <span className="text-xs text-success">Saved</span>
+                    )}
+                  </div>
+                  {nameError && (
+                    <p className="mt-2 text-sm text-error">{nameError}</p>
+                  )}
+                </form>
+
+                <div className="py-5">
                   <p className="text-sm font-medium text-foreground">Timezone</p>
                   <p className="text-xs text-muted mt-0.5">
                     Controls day/month boundaries for stats like &quot;DMs sent
@@ -248,7 +379,97 @@ export default function SettingsPage() {
                     <p className="mt-2 text-sm text-error">{timezoneError}</p>
                   )}
                 </div>
+
+                <div className="py-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        Email me if something needs attention
+                      </p>
+                      <p className="text-xs text-muted mt-0.5">
+                        Once a day, checks worker health, Instagram token
+                        expiry, and Redis usage — emails you only if
+                        something&apos;s actually wrong.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={data?.workspace.alertsEnabled ?? false}
+                      onClick={() => updateAlertsEnabled(!data?.workspace.alertsEnabled)}
+                      disabled={alertsSaving}
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+                        data?.workspace.alertsEnabled ? "bg-accent" : "bg-surface-hover"
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${
+                          data?.workspace.alertsEnabled ? "translate-x-5" : "translate-x-0.5"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  {alertsError && (
+                    <p className="mt-2 text-sm text-error">{alertsError}</p>
+                  )}
+                </div>
+
+                <div className="pt-5">
+                  <p className="text-sm font-medium text-foreground">
+                    Export your data
+                  </p>
+                  <p className="text-xs text-muted mt-0.5">
+                    Download every campaign, DM log, and tracked link as an
+                    Excel file.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={exportData}
+                    disabled={exporting}
+                    className="mt-3 rounded border border-border px-4 py-2 text-sm font-medium text-muted transition-colors hover:text-foreground disabled:opacity-50"
+                  >
+                    {exporting ? "Exporting..." : "Export to Excel"}
+                  </button>
+                </div>
               </section>
+
+              <section className="panel border border-error/20 p-6">
+                <p className="text-sm font-medium text-error">Danger zone</p>
+                <p className="text-xs text-muted mt-0.5">
+                  Deletes every campaign, DM log, and tracked link in this
+                  workspace. Your connected Instagram account and team stay
+                  put — this only clears activity data, and it cannot be
+                  undone.
+                </p>
+                {resetDone ? (
+                  <p className="mt-3 text-sm text-success">
+                    Workspace data reset. Reload the page to see it reflected
+                    everywhere.
+                  </p>
+                ) : (
+                  <form onSubmit={resetWorkspaceData} className="mt-3 flex flex-wrap items-center gap-3">
+                    <input
+                      type="text"
+                      value={resetConfirmInput}
+                      onChange={(event) => setResetConfirmInput(event.target.value)}
+                      placeholder={`Type "${data?.workspace.name}" to confirm`}
+                      disabled={resetSaving}
+                      className="rounded border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-error/40 disabled:opacity-50"
+                    />
+                    <button
+                      type="submit"
+                      disabled={resetSaving || resetConfirmInput !== data?.workspace.name}
+                      className="rounded border border-error/20 px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+                    >
+                      {resetSaving ? "Resetting..." : "Reset workspace data"}
+                    </button>
+                  </form>
+                )}
+                {resetError && (
+                  <p className="mt-2 text-sm text-error">{resetError}</p>
+                )}
+              </section>
+              </div>
             ))}
 
           {activeTab === "accounts" &&
@@ -289,7 +510,9 @@ export default function SettingsPage() {
                         campaigns.
                       </p>
                     )}
-                    {accounts.map((account) => (
+                    {accounts.map((account) => {
+                      const expiry = classifyTokenExpiry(account.tokenExpiresAt, now);
+                      return (
                       <div
                         key={account.id}
                         className="flex flex-col gap-3 rounded-xl border border-border bg-surface/70 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -298,17 +521,25 @@ export default function SettingsPage() {
                           <p className="text-sm font-semibold text-foreground">
                             @{account.username}
                           </p>
-                          <p className="mt-1 text-xs text-muted">
-                            Token expires{" "}
-                            {account.tokenExpiresAt
-                              ? new Date(
-                                  account.tokenExpiresAt
-                                ).toLocaleDateString()
-                              : "not available"}{" "}
-                            ·{" "}
-                            {account.webhookSubscribed
-                              ? "Webhook ready"
-                              : "Webhook pending"}
+                          <p className="mt-1 text-xs">
+                            <span
+                              className={
+                                expiry.tone === "error"
+                                  ? "text-error"
+                                  : expiry.tone === "warning"
+                                    ? "text-warning"
+                                    : "text-muted"
+                              }
+                            >
+                              {expiry.label}
+                            </span>
+                            <span className="text-muted">
+                              {" "}
+                              ·{" "}
+                              {account.webhookSubscribed
+                                ? "Webhook ready"
+                                : "Webhook pending"}
+                            </span>
                           </p>
                         </div>
                         <button
@@ -321,7 +552,8 @@ export default function SettingsPage() {
                             : "Disconnect"}
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
 

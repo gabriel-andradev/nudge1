@@ -81,6 +81,11 @@ model Workspace {
   usagePeriodStart  DateTime @default(now())
   dmsSentThisPeriod Int      @default(0)
 
+  // Opt-in — off by default so nobody gets surprise emails. When on, the
+  // daily refresh-tokens cron emails the owner if the worker's unhealthy,
+  // an Instagram token is expiring soon, or Redis usage is running hot.
+  alertsEnabled Boolean @default(false)
+
   members           WorkspaceMember[]
   invitations       WorkspaceInvitation[]
   instagramAccounts InstagramAccount[]
