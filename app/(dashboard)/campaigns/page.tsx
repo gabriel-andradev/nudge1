@@ -383,7 +383,6 @@ export default function CampaignsPage() {
             <StatCard
               label="Active Campaigns"
               value={homeStats.activeAutomations}
-              tone="active"
               size="lg"
             />
             <StatCard
@@ -398,7 +397,7 @@ export default function CampaignsPage() {
               tone="clicks"
               size="lg"
             />
-            <StatCard label="Contacts" value={homeStats.contactsCount} size="lg" />
+            <StatCard label="Contacts" value={homeStats.contactsCount} tone="active" size="lg" />
           </div>
 
           {(homeStats.topKeywords.length > 0 || homeStats.recentLogs.length > 0) && (
