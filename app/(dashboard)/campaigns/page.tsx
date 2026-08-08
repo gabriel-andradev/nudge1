@@ -30,6 +30,13 @@ interface SystemStatus {
   } | null;
 }
 
+interface FollowerStats {
+  current: number | null;
+  today: number;
+  yesterday: number;
+  sevenDayAvg: number;
+}
+
 interface HomeStats {
   contactsCount: number;
   activeAutomations: number;
@@ -103,6 +110,7 @@ export default function CampaignsPage() {
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [homeStats, setHomeStats] = useState<HomeStats | null>(null);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
+  const [followerStats, setFollowerStats] = useState<FollowerStats | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState("all");
   const [loading, setLoading] = useState(true);
   // postId -> current thumbnail URL, fetched live (Instagram URLs expire, so
@@ -158,6 +166,14 @@ export default function CampaignsPage() {
       if (payload.success) setSystemStatus(payload.data);
     } catch (err) {
       console.error("Failed to fetch system status:", err);
+    }
+
+    try {
+      const res = await fetch("/api/instagram/followers");
+      const payload = await res.json();
+      if (payload.success) setFollowerStats(payload.data);
+    } catch (err) {
+      console.error("Failed to fetch follower stats:", err);
     }
   }, []);
 
@@ -355,7 +371,14 @@ export default function CampaignsPage() {
       {/* Hero stats */}
       {homeStats && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {followerStats?.current != null && (
+              <StatCard
+                label="Followers"
+                value={followerStats.current.toLocaleString()}
+                size="lg"
+              />
+            )}
             <StatCard
               label="Active Campaigns"
               value={homeStats.activeAutomations}
