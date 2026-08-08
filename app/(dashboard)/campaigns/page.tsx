@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AccountSelect, { type AccountOption } from "@/components/account-select";
 import StatCard from "@/components/stat-card";
+import { Sparkline } from "@/components/stat-chart";
 import StatusBadge from "@/components/status-badge";
 import { readCache, writeCache } from "@/lib/client-cache";
 
@@ -27,13 +28,6 @@ interface SystemStatus {
     used: number;
     limit: number | null;
   } | null;
-}
-
-interface FollowerStats {
-  current: number | null;
-  today: number;
-  yesterday: number;
-  sevenDayAvg: number;
 }
 
 interface HomeStats {
@@ -109,7 +103,6 @@ export default function CampaignsPage() {
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [homeStats, setHomeStats] = useState<HomeStats | null>(null);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
-  const [followerStats, setFollowerStats] = useState<FollowerStats | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState("all");
   const [loading, setLoading] = useState(true);
   // postId -> current thumbnail URL, fetched live (Instagram URLs expire, so
@@ -165,14 +158,6 @@ export default function CampaignsPage() {
       if (payload.success) setSystemStatus(payload.data);
     } catch (err) {
       console.error("Failed to fetch system status:", err);
-    }
-
-    try {
-      const res = await fetch("/api/instagram/followers");
-      const payload = await res.json();
-      if (payload.success) setFollowerStats(payload.data);
-    } catch (err) {
-      console.error("Failed to fetch follower stats:", err);
     }
   }, []);
 
@@ -370,14 +355,7 @@ export default function CampaignsPage() {
       {/* Hero stats */}
       {homeStats && (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {followerStats?.current != null && (
-              <StatCard
-                label="Followers"
-                value={followerStats.current.toLocaleString()}
-                size="lg"
-              />
-            )}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatCard
               label="Active Campaigns"
               value={homeStats.activeAutomations}
@@ -395,14 +373,14 @@ export default function CampaignsPage() {
               tone="clicks"
               size="lg"
             />
-            <StatCard
-              label="CTR"
-              value={`${homeStats.ctrThisMonth}%`}
-              tone="ctr"
-              size="lg"
-            />
             <StatCard label="Contacts" value={homeStats.contactsCount} size="lg" />
           </div>
+          <Link
+            href="/statistics"
+            className="inline-flex items-center gap-1 text-sm text-accent hover:underline"
+          >
+            View full statistics →
+          </Link>
 
           {(homeStats.topKeywords.length > 0 || homeStats.recentLogs.length > 0) && (
             <div className="grid gap-4 lg:grid-cols-3">
@@ -461,41 +439,21 @@ export default function CampaignsPage() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {followerStats && (
-              <div className="panel p-4">
-                <p className="text-xs font-semibold uppercase text-muted mb-3">
-                  Follower Growth
-                </p>
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <p className="text-xs text-muted">Today</p>
-                    <p className="mt-1 text-sm font-semibold text-accent">
-                      +{followerStats.today}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted">Yesterday</p>
-                    <p className="mt-1 text-sm font-semibold text-foreground">
-                      +{followerStats.yesterday}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted">7-Day Avg</p>
-                    <p className="mt-1 text-sm font-semibold text-foreground">
-                      +{followerStats.sevenDayAvg}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
+          <div className="grid gap-4 lg:grid-cols-3">
             {homeStats.dailyDMs.length > 0 && (
-              <div className="panel p-4">
-                <p className="text-xs font-semibold uppercase text-muted mb-3">
-                  Daily Sends
-                </p>
-                <div className="grid grid-cols-3 gap-4">
+              <div className="panel p-4 lg:col-span-2">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-xs font-semibold uppercase text-muted">
+                    Daily Sends
+                  </p>
+                  <Link
+                    href="/statistics"
+                    className="text-xs text-accent hover:underline"
+                  >
+                    View full statistics →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-3 gap-4 mb-3">
                   <div>
                     <p className="text-xs text-muted">Today</p>
                     <p className="mt-1 text-sm font-semibold text-accent">
@@ -518,11 +476,14 @@ export default function CampaignsPage() {
                     </p>
                   </div>
                 </div>
+                <Sparkline
+                  data={homeStats.dailyDMs.map((d) => ({ date: d.date, value: d.count }))}
+                />
               </div>
             )}
 
             {systemStatus && (
-              <div className="panel p-4">
+              <div className="panel p-4 lg:col-span-1">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-semibold uppercase text-muted">
                     System Status
