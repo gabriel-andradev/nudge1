@@ -143,15 +143,16 @@ export function MiniTrendChart({ data }: MiniTrendChartProps) {
 interface SparklineProps {
   data: { date: string; value: number }[];
   color?: string;
+  height?: number;
 }
 
 // Single-series compact chart — no axes, just the shape of a trend, for
 // tucking a small graph into a summary panel without much space to spare.
-export function Sparkline({ data, color = "var(--color-accent)" }: SparklineProps) {
+export function Sparkline({ data, color = "var(--color-accent)", height = 72 }: SparklineProps) {
   const gradientId = `sparkline-fill-${useId()}`;
 
   return (
-    <div style={{ width: "100%", height: 72 }}>
+    <div style={{ width: "100%", height }}>
       <ResponsiveContainer>
         <AreaChart data={data} margin={{ top: 2, right: 2, left: 2, bottom: 0 }}>
           <defs>

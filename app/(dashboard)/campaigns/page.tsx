@@ -464,7 +464,7 @@ export default function CampaignsPage() {
 
           <div className="grid gap-4 lg:grid-cols-3">
             {homeStats.dailyDMs.length > 0 && (
-              <div className="panel p-4 lg:col-span-2">
+              <div className="panel p-4">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-semibold uppercase text-muted">
                     Daily Sends
@@ -500,13 +500,42 @@ export default function CampaignsPage() {
                   </div>
                 </div>
                 <Sparkline
+                  height={48}
                   data={homeStats.dailyDMs.map((d) => ({ date: d.date, value: d.count }))}
                 />
               </div>
             )}
 
+            {followerStats && (
+              <div className="panel p-4">
+                <p className="text-xs font-semibold uppercase text-muted mb-3">
+                  Follower Growth
+                </p>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-xs text-muted">Today</p>
+                    <p className="mt-1 text-sm font-semibold text-accent">
+                      +{followerStats.today}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted">Yesterday</p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">
+                      +{followerStats.yesterday}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted">7-Day Avg</p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">
+                      +{followerStats.sevenDayAvg}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {systemStatus && (
-              <div className="panel p-4 lg:col-span-1">
+              <div className="panel p-4">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-semibold uppercase text-muted">
                     System Status
