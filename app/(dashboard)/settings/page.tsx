@@ -53,7 +53,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState<TabId>("accounts");
+  const [activeTab, setActiveTab] = useState<TabId>("general");
   // Captured once at mount rather than read live during render, per the
   // React purity rule against calling Date.now() in a component body.
   const [now] = useState(() => Date.now());
@@ -102,9 +102,6 @@ export default function SettingsPage() {
 
   const [alertsSaving, setAlertsSaving] = useState(false);
   const [alertsError, setAlertsError] = useState<string | null>(null);
-
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/instagram/accounts")
@@ -190,30 +187,6 @@ export default function SettingsPage() {
       setAlertsError(payload.error ?? "Could not update alert settings");
     }
     setAlertsSaving(false);
-  }
-
-  async function exportData() {
-    setExporting(true);
-    setExportError(null);
-    try {
-      const res = await fetch("/api/workspace/export");
-      if (!res.ok) {
-        const payload = await res.json().catch(() => null);
-        setExportError(payload?.error ?? `Export failed (${res.status})`);
-        return;
-      }
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "nudge1-data-export.xlsx";
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      setExportError("Export failed — check your connection and try again");
-    } finally {
-      setExporting(false);
-    }
   }
 
   async function disconnectInstagram(instagramAccountId: string) {
@@ -302,39 +275,7 @@ export default function SettingsPage() {
             ) : (
               <div className="space-y-6">
               <section className="panel p-6 divide-y divide-border">
-                <form onSubmit={updateWorkspaceName} className="pb-5">
-                  <p className="text-sm font-medium text-foreground">
-                    Workspace name
-                  </p>
-                  <p className="text-xs text-muted mt-0.5">
-                    Shown to teammates you invite — not visible to anyone
-                    outside your workspace.
-                  </p>
-                  <div className="mt-3 flex items-center gap-3">
-                    <input
-                      type="text"
-                      value={nameInput}
-                      onChange={(event) => setNameInput(event.target.value)}
-                      disabled={nameSaving}
-                      className="rounded border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent/40 disabled:opacity-50"
-                    />
-                    <button
-                      type="submit"
-                      disabled={nameSaving || !nameInput.trim() || nameInput === data?.workspace.name}
-                      className="rounded bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
-                    >
-                      {nameSaving ? "Saving..." : "Save"}
-                    </button>
-                    {nameSaved && !nameSaving && (
-                      <span className="text-xs text-success">Saved</span>
-                    )}
-                  </div>
-                  {nameError && (
-                    <p className="mt-2 text-sm text-error">{nameError}</p>
-                  )}
-                </form>
-
-                <div className="py-5">
+                <div className="pb-5">
                   <p className="text-sm font-medium text-foreground">Timezone</p>
                   <p className="text-xs text-muted mt-0.5">
                     Controls day/month boundaries for stats like &quot;DMs sent
@@ -407,17 +348,12 @@ export default function SettingsPage() {
                     Download every campaign, DM log, and tracked link as an
                     Excel file.
                   </p>
-                  <button
-                    type="button"
-                    onClick={exportData}
-                    disabled={exporting}
-                    className="mt-3 rounded border border-border px-4 py-2 text-sm font-medium text-muted transition-colors hover:text-foreground disabled:opacity-50"
+                  <a
+                    href="/api/workspace/export"
+                    className="mt-3 inline-block rounded border border-border px-4 py-2 text-sm font-medium text-muted transition-colors hover:text-foreground"
                   >
-                    {exporting ? "Exporting..." : "Export to Excel"}
-                  </button>
-                  {exportError && (
-                    <p className="mt-2 text-sm text-error">{exportError}</p>
-                  )}
+                    Export to Excel
+                  </a>
                 </div>
               </section>
               </div>
@@ -525,6 +461,41 @@ export default function SettingsPage() {
             (membersLoading ? (
               <div className="panel p-8 h-64" />
             ) : (
+              <div className="space-y-6">
+              <section className="panel p-6">
+                <form onSubmit={updateWorkspaceName}>
+                  <p className="text-sm font-medium text-foreground">
+                    Workspace name
+                  </p>
+                  <p className="text-xs text-muted mt-0.5">
+                    Shown to teammates you invite — not visible to anyone
+                    outside your workspace.
+                  </p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <input
+                      type="text"
+                      value={nameInput}
+                      onChange={(event) => setNameInput(event.target.value)}
+                      disabled={nameSaving}
+                      className="rounded border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-accent/40 disabled:opacity-50"
+                    />
+                    <button
+                      type="submit"
+                      disabled={nameSaving || !nameInput.trim() || nameInput === data?.workspace.name}
+                      className="rounded bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                    >
+                      {nameSaving ? "Saving..." : "Save"}
+                    </button>
+                    {nameSaved && !nameSaving && (
+                      <span className="text-xs text-success">Saved</span>
+                    )}
+                  </div>
+                  {nameError && (
+                    <p className="mt-2 text-sm text-error">{nameError}</p>
+                  )}
+                </form>
+              </section>
+
               <section className="panel p-6">
                 <div className="space-y-3">
                   {membersData?.members.map((member) => (
@@ -639,6 +610,7 @@ export default function SettingsPage() {
                   </form>
                 )}
               </section>
+              </div>
             ))}
 
           {activeTab === "usage" &&

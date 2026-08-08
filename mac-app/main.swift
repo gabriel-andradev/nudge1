@@ -73,7 +73,7 @@ class WorkerStatusButton: NSButton {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSTextFieldDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, NSWindowDelegate, NSTextFieldDelegate {
     var window: NSWindow!
     var webView: WKWebView!
     var statusItem: NSStatusItem!
@@ -82,6 +82,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
     var workerToolbarButton: WorkerStatusButton?
     var urlTextField: NSTextField?
     var launchAtLoginMenuItem: NSMenuItem?
+    var downloadDestinations: [ObjectIdentifier: URL] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -537,6 +538,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         decisionHandler(.allow)
     }
 
+    // WKWebView has no download support at all unless the app opts a
+    // response into it here — without this, clicking an export/download
+    // link (Content-Disposition: attachment, or any file WKWebView can't
+    // render inline, like .xlsx) just does nothing with no error, since the
+    // webview tries and fails to "navigate" to it as a page.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        decisionHandler(navigationResponse.canShowMIMEType ? .allow : .download)
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
     // MARK: - WKUIDelegate (target="_blank" / window.open)
     //
     // Without this, WKWebView silently drops any navigationAction that
@@ -617,6 +635,39 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         NSApp.activate(ignoringOtherApps: true)
         let response = alert.runModal()
         completionHandler(response == .alertFirstButtonReturn ? input.stringValue : nil)
+    }
+
+    // MARK: - WKDownloadDelegate
+
+    func download(
+        _ download: WKDownload,
+        decideDestinationUsing response: URLResponse,
+        suggestedFilename: String,
+        completionHandler: @escaping (URL?) -> Void
+    ) {
+        let downloadsDir = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory() + "/Downloads")
+        let base = (suggestedFilename as NSString).deletingPathExtension
+        let ext = (suggestedFilename as NSString).pathExtension
+        var destination = downloadsDir.appendingPathComponent(suggestedFilename)
+        var counter = 1
+        while FileManager.default.fileExists(atPath: destination.path) {
+            destination = downloadsDir.appendingPathComponent("\(base) (\(counter)).\(ext)")
+            counter += 1
+        }
+        downloadDestinations[ObjectIdentifier(download)] = destination
+        completionHandler(destination)
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        if let url = downloadDestinations.removeValue(forKey: ObjectIdentifier(download)) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        downloadDestinations.removeValue(forKey: ObjectIdentifier(download))
+        NSLog("Download failed: \(error)")
     }
 }
 
