@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Nudge1 - Open source Instagram comment-to-DM automation",
@@ -257,6 +259,11 @@ async function getGitHubStars(): Promise<number | null> {
 }
 
 export default async function Home() {
+  const session = await auth();
+  if (session?.user?.id) {
+    redirect("/campaigns");
+  }
+
   const stars = await getGitHubStars();
   return (
     <main className="min-h-screen bg-background text-foreground">
