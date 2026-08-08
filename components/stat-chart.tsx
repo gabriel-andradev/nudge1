@@ -117,6 +117,7 @@ export function MiniTrendChart({ data }: MiniTrendChartProps) {
               padding: "6px 8px",
             }}
             labelStyle={{ color: "var(--color-foreground)" }}
+            labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
           />
           <Area
             type="monotone"
@@ -144,11 +145,17 @@ interface SparklineProps {
   data: { date: string; value: number }[];
   color?: string;
   height?: number;
+  valueLabel?: string;
 }
 
 // Single-series compact chart — no axes, just the shape of a trend, for
 // tucking a small graph into a summary panel without much space to spare.
-export function Sparkline({ data, color = "var(--color-accent)", height = 72 }: SparklineProps) {
+export function Sparkline({
+  data,
+  color = "var(--color-accent)",
+  height = 72,
+  valueLabel = "Value",
+}: SparklineProps) {
   const gradientId = `sparkline-fill-${useId()}`;
 
   return (
@@ -170,10 +177,12 @@ export function Sparkline({ data, color = "var(--color-accent)", height = 72 }: 
               padding: "6px 8px",
             }}
             labelStyle={{ color: "var(--color-foreground)" }}
+            labelFormatter={(_, payload) => payload?.[0]?.payload?.date ?? ""}
           />
           <Area
             type="monotone"
             dataKey="value"
+            name={valueLabel}
             stroke={color}
             strokeWidth={1.5}
             fill={`url(#${gradientId})`}

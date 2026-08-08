@@ -496,6 +496,7 @@ export default function CampaignsPage() {
                 </div>
                 <Sparkline
                   height={48}
+                  valueLabel="DMs sent"
                   data={homeStats.dailyDMs.map((d) => ({ date: d.date, value: d.count }))}
                 />
               </div>
