@@ -93,6 +93,11 @@ Railway's worker hosting isn't free forever — it's a trial, then a paid plan. 
 
 Same `DATABASE_URL`, `REDIS_URL`, and `ENCRYPTION_KEY` rule applies: whatever `.env` the app was built against needs to match what's in the local `.env` file the worker reads at `npm run worker` — the app just runs that command for you.
 
+**Important — keep the lid open.** The app prevents the Mac from *idle* sleeping, but closing the lid sleeps it regardless (that's a hardware-level policy macOS enforces, not something any app can override) unless it's connected to an external display. If you close the lid, the worker stops and DMs stop sending. The app shows this as a one-time notice the first time you open it. The View menu has two related toggles:
+
+- **Launch at Login** — starts Nudge1 (and the worker) automatically whenever you log in, so a restart doesn't quietly stop your DMs.
+- **Keep Display On While Running** — also stops the *screen* from sleeping, not just the system. Off by default since it uses more power for no functional benefit; turn it on only if you specifically need the screen to stay lit.
+
 ## Environment variables
 
 Copy `.env.example` to `.env` for local work, or set these in Vercel and Railway for hosting.

@@ -1,5 +1,6 @@
 import Cocoa
 import WebKit
+import ServiceManagement
 
 // build.sh bakes the repo's actual path in at build time (Resources/
 // project-dir.txt), since the repo isn't guaranteed to be cloned to any
@@ -15,6 +16,8 @@ let PROJECT_DIR: String = {
 }()
 let LOG_PATH = NSHomeDirectory() + "/Library/Logs/nudge1-worker.log"
 let SITE_URL_DEFAULTS_KEY = "nudge1SiteURL"
+let KEEP_DISPLAY_ON_DEFAULTS_KEY = "nudge1KeepDisplayOn"
+let SLEEP_NOTICE_SHOWN_KEY = "nudge1HasShownSleepNotice"
 
 extension NSToolbarItem.Identifier {
     static let back = NSToolbarItem.Identifier("back")
@@ -61,6 +64,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
     var caffeinateProcess: Process?
     var workerToolbarButton: WorkerStatusButton?
     var urlTextField: NSTextField?
+    var launchAtLoginMenuItem: NSMenuItem?
+    var keepDisplayOnMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -77,6 +82,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
             NSApp.activate(ignoringOtherApps: true)
             self.window.makeKeyAndOrderFront(nil)
             self.window.orderFrontRegardless()
+            self.maybeShowSleepNotice()
         }
     }
 
@@ -144,6 +150,35 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         webView.load(URLRequest(url: promptForSiteURL()))
     }
 
+    // SMAppService.mainApp registers this exact app bundle as a login item
+    // — no separate helper-app target needed on macOS 13+. Re-launching at
+    // login runs applicationDidFinishLaunching the same as a normal launch,
+    // so the worker starts automatically; no separate startup path needed.
+    @objc func toggleLaunchAtLoginAction() {
+        do {
+            if SMAppService.mainApp.status == .enabled {
+                try SMAppService.mainApp.unregister()
+            } else {
+                try SMAppService.mainApp.register()
+            }
+        } catch {
+            NSLog("Failed to toggle launch-at-login: \(error)")
+        }
+        launchAtLoginMenuItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    @objc func toggleKeepDisplayOnAction() {
+        let newValue = !UserDefaults.standard.bool(forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY)
+        UserDefaults.standard.set(newValue, forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY)
+        keepDisplayOnMenuItem?.state = newValue ? .on : .off
+        // Restart just caffeinate (not the worker) so the change takes
+        // effect immediately instead of needing a relaunch.
+        if let pid = workerProcess?.processIdentifier {
+            caffeinateProcess?.terminate()
+            startCaffeinate(watchingPid: pid)
+        }
+    }
+
     // MARK: - UI setup
 
     func setupMainMenu() {
@@ -172,6 +207,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         let viewMenu = NSMenu(title: "View")
         viewMenu.addItem(withTitle: "Reload", action: #selector(reloadAction), keyEquivalent: "r")
         viewMenu.addItem(withTitle: "Change Site URL...", action: #selector(changeSiteURLAction), keyEquivalent: "")
+        viewMenu.addItem(NSMenuItem.separator())
+        let launchAtLoginItem = viewMenu.addItem(withTitle: "Launch at Login", action: #selector(toggleLaunchAtLoginAction), keyEquivalent: "")
+        launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        launchAtLoginMenuItem = launchAtLoginItem
+        let keepDisplayOnItem = viewMenu.addItem(withTitle: "Keep Display On While Running", action: #selector(toggleKeepDisplayOnAction), keyEquivalent: "")
+        keepDisplayOnItem.state = UserDefaults.standard.bool(forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY) ? .on : .off
+        keepDisplayOnMenuItem = keepDisplayOnItem
         viewMenuItem.submenu = viewMenu
 
         NSApp.mainMenu = mainMenu
@@ -396,9 +438,37 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
     func startCaffeinate(watchingPid pid: Int32) {
         let caffeinate = Process()
         caffeinate.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
-        caffeinate.arguments = ["-i", "-s", "-w", String(pid)]
+        var arguments = ["-i", "-s", "-w", String(pid)]
+        // Opt-in: -d also blocks display sleep, so the screen stays lit the
+        // whole time the worker runs. Off by default since it uses more
+        // power for no functional benefit — the worker doesn't need the
+        // screen on, only the system awake.
+        if UserDefaults.standard.bool(forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY) {
+            arguments.append("-d")
+        }
+        caffeinate.arguments = arguments
         try? caffeinate.run()
         caffeinateProcess = caffeinate
+    }
+
+    // Shown once, ever — closing the lid sleeps the Mac regardless of the
+    // caffeinate flags above (that's a hardware-level policy macOS enforces
+    // outside any app's control), so the worker needs the lid open or an
+    // external display attached to keep running.
+    func maybeShowSleepNotice() {
+        guard !UserDefaults.standard.bool(forKey: SLEEP_NOTICE_SHOWN_KEY) else { return }
+        UserDefaults.standard.set(true, forKey: SLEEP_NOTICE_SHOWN_KEY)
+
+        let alert = NSAlert()
+        alert.messageText = "Keep your Mac's lid open"
+        alert.informativeText = "Nudge1 keeps your Mac awake while the worker is running, so comments keep getting DMs. Closing the lid still puts the Mac to sleep regardless — unless it's connected to an external display. Leave the lid open (or plug in a monitor) for the worker to keep running."
+        alert.addButton(withTitle: "Got it")
+        if window.isVisible {
+            alert.beginSheetModal(for: window)
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
     }
 
     func stopWorker() {
