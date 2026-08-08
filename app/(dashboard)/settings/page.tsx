@@ -104,11 +104,7 @@ export default function SettingsPage() {
   const [alertsError, setAlertsError] = useState<string | null>(null);
 
   const [exporting, setExporting] = useState(false);
-
-  const [resetConfirmInput, setResetConfirmInput] = useState("");
-  const [resetSaving, setResetSaving] = useState(false);
-  const [resetError, setResetError] = useState<string | null>(null);
-  const [resetDone, setResetDone] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/instagram/accounts")
@@ -198,8 +194,14 @@ export default function SettingsPage() {
 
   async function exportData() {
     setExporting(true);
+    setExportError(null);
     try {
       const res = await fetch("/api/workspace/export");
+      if (!res.ok) {
+        const payload = await res.json().catch(() => null);
+        setExportError(payload?.error ?? `Export failed (${res.status})`);
+        return;
+      }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -207,28 +209,11 @@ export default function SettingsPage() {
       link.download = "nudge1-data-export.xlsx";
       link.click();
       URL.revokeObjectURL(url);
+    } catch {
+      setExportError("Export failed — check your connection and try again");
     } finally {
       setExporting(false);
     }
-  }
-
-  async function resetWorkspaceData(event: React.FormEvent) {
-    event.preventDefault();
-    setResetSaving(true);
-    setResetError(null);
-    const res = await fetch("/api/workspace/reset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ confirmName: resetConfirmInput }),
-    });
-    const payload = await res.json();
-    if (payload.success) {
-      setResetDone(true);
-      setResetConfirmInput("");
-    } else {
-      setResetError(payload.error ?? "Could not reset data");
-    }
-    setResetSaving(false);
   }
 
   async function disconnectInstagram(instagramAccountId: string) {
@@ -430,44 +415,10 @@ export default function SettingsPage() {
                   >
                     {exporting ? "Exporting..." : "Export to Excel"}
                   </button>
+                  {exportError && (
+                    <p className="mt-2 text-sm text-error">{exportError}</p>
+                  )}
                 </div>
-              </section>
-
-              <section className="panel border border-error/20 p-6">
-                <p className="text-sm font-medium text-error">Danger zone</p>
-                <p className="text-xs text-muted mt-0.5">
-                  Deletes every campaign, DM log, and tracked link in this
-                  workspace. Your connected Instagram account and team stay
-                  put — this only clears activity data, and it cannot be
-                  undone.
-                </p>
-                {resetDone ? (
-                  <p className="mt-3 text-sm text-success">
-                    Workspace data reset. Reload the page to see it reflected
-                    everywhere.
-                  </p>
-                ) : (
-                  <form onSubmit={resetWorkspaceData} className="mt-3 flex flex-wrap items-center gap-3">
-                    <input
-                      type="text"
-                      value={resetConfirmInput}
-                      onChange={(event) => setResetConfirmInput(event.target.value)}
-                      placeholder={`Type "${data?.workspace.name}" to confirm`}
-                      disabled={resetSaving}
-                      className="rounded border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-error/40 disabled:opacity-50"
-                    />
-                    <button
-                      type="submit"
-                      disabled={resetSaving || resetConfirmInput !== data?.workspace.name}
-                      className="rounded border border-error/20 px-4 py-2 text-sm font-medium text-error transition-colors hover:bg-error/10 disabled:opacity-50"
-                    >
-                      {resetSaving ? "Resetting..." : "Reset workspace data"}
-                    </button>
-                  </form>
-                )}
-                {resetError && (
-                  <p className="mt-2 text-sm text-error">{resetError}</p>
-                )}
               </section>
               </div>
             ))}
