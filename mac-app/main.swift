@@ -16,8 +16,25 @@ let PROJECT_DIR: String = {
 }()
 let LOG_PATH = NSHomeDirectory() + "/Library/Logs/nudge1-worker.log"
 let SITE_URL_DEFAULTS_KEY = "nudge1SiteURL"
-let KEEP_DISPLAY_ON_DEFAULTS_KEY = "nudge1KeepDisplayOn"
+let SLEEP_MODE_DEFAULTS_KEY = "nudge1SleepMode"
 let SLEEP_NOTICE_SHOWN_KEY = "nudge1HasShownSleepNotice"
+
+// Chosen each time the worker starts, from the picker menu on the toolbar's
+// worker button. Persisted so the next start (including auto-start at login)
+// reuses the last choice.
+enum SleepMode: Int {
+    case normal = 0
+    case preventSleep = 1
+    case preventSleepAndDisplay = 2
+
+    var menuTitle: String {
+        switch self {
+        case .normal: return "Normal (system can sleep)"
+        case .preventSleep: return "Caffeinate (system awake, display can sleep)"
+        case .preventSleepAndDisplay: return "Caffeinate -d (system + display awake)"
+        }
+    }
+}
 
 extension NSToolbarItem.Identifier {
     static let back = NSToolbarItem.Identifier("back")
@@ -65,7 +82,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
     var workerToolbarButton: WorkerStatusButton?
     var urlTextField: NSTextField?
     var launchAtLoginMenuItem: NSMenuItem?
-    var keepDisplayOnMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -82,7 +98,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
             NSApp.activate(ignoringOtherApps: true)
             self.window.makeKeyAndOrderFront(nil)
             self.window.orderFrontRegardless()
-            self.maybeShowSleepNotice()
         }
     }
 
@@ -167,18 +182,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         launchAtLoginMenuItem?.state = SMAppService.mainApp.status == .enabled ? .on : .off
     }
 
-    @objc func toggleKeepDisplayOnAction() {
-        let newValue = !UserDefaults.standard.bool(forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY)
-        UserDefaults.standard.set(newValue, forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY)
-        keepDisplayOnMenuItem?.state = newValue ? .on : .off
-        // Restart just caffeinate (not the worker) so the change takes
-        // effect immediately instead of needing a relaunch.
-        if let pid = workerProcess?.processIdentifier {
-            caffeinateProcess?.terminate()
-            startCaffeinate(watchingPid: pid)
-        }
-    }
-
     // MARK: - UI setup
 
     func setupMainMenu() {
@@ -211,9 +214,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         let launchAtLoginItem = viewMenu.addItem(withTitle: "Launch at Login", action: #selector(toggleLaunchAtLoginAction), keyEquivalent: "")
         launchAtLoginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         launchAtLoginMenuItem = launchAtLoginItem
-        let keepDisplayOnItem = viewMenu.addItem(withTitle: "Keep Display On While Running", action: #selector(toggleKeepDisplayOnAction), keyEquivalent: "")
-        keepDisplayOnItem.state = UserDefaults.standard.bool(forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY) ? .on : .off
-        keepDisplayOnMenuItem = keepDisplayOnItem
         viewMenuItem.submenu = viewMenu
 
         NSApp.mainMenu = mainMenu
@@ -340,7 +340,41 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
 
     @objc func startWorkerAction() { startWorker() }
     @objc func stopWorkerAction() { confirmStopWorker() }
-    @objc func toggleWorkerAction() { workerProcess != nil ? confirmStopWorker() : startWorker() }
+    @objc func toggleWorkerAction() {
+        if workerProcess != nil {
+            confirmStopWorker()
+        } else {
+            presentStartMenu()
+        }
+    }
+
+    // The toolbar's worker button, clicked while stopped: offers the sleep
+    // mode to start with instead of silently reusing whatever ran last.
+    func presentStartMenu() {
+        let menu = NSMenu()
+        for mode in [SleepMode.normal, .preventSleep, .preventSleepAndDisplay] {
+            let item = menu.addItem(withTitle: mode.menuTitle, action: #selector(startWithModeAction(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = mode.rawValue
+            if mode == currentSleepMode() {
+                item.state = .on
+            }
+        }
+        if let button = workerToolbarButton {
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
+        }
+    }
+
+    @objc func startWithModeAction(_ sender: NSMenuItem) {
+        startWorker(mode: SleepMode(rawValue: sender.tag) ?? .preventSleep)
+    }
+
+    func currentSleepMode() -> SleepMode {
+        if UserDefaults.standard.object(forKey: SLEEP_MODE_DEFAULTS_KEY) == nil {
+            return .preventSleep
+        }
+        return SleepMode(rawValue: UserDefaults.standard.integer(forKey: SLEEP_MODE_DEFAULTS_KEY)) ?? .preventSleep
+    }
 
     // Stopping pauses live DM delivery, so guard against an accidental click
     // with a confirmation. Cancel is the default (Return-key-safe) button;
@@ -397,8 +431,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
 
     // MARK: - Worker process management
 
-    func startWorker() {
+    func startWorker(mode: SleepMode? = nil) {
         guard workerProcess == nil else { return }
+        let resolvedMode = mode ?? currentSleepMode()
+        UserDefaults.standard.set(resolvedMode.rawValue, forKey: SLEEP_MODE_DEFAULTS_KEY)
 
         if !FileManager.default.fileExists(atPath: LOG_PATH) {
             FileManager.default.createFile(atPath: LOG_PATH, contents: nil)
@@ -422,33 +458,35 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
         do {
             try process.run()
             workerProcess = process
-            startCaffeinate(watchingPid: process.processIdentifier)
+            startCaffeinate(watchingPid: process.processIdentifier, mode: resolvedMode)
         } catch {
             NSLog("Failed to start worker: \(error)")
         }
         refreshStatusItem()
     }
 
-    // Keeps the system (not the display) awake for exactly as long as the
-    // worker's shell process is alive: -i blocks idle sleep, -s blocks sleep
-    // while on AC power, -w ties the assertion to the worker's PID so
-    // caffeinate exits on its own the moment the worker does. This does not
-    // override a closed laptop lid without an external display attached —
+    // Keeps the system (and optionally the display) awake for exactly as
+    // long as the worker's shell process is alive: -i blocks idle sleep, -s
+    // blocks sleep while on AC power, -w ties the assertion to the worker's
+    // PID so caffeinate exits on its own the moment the worker does. Normal
+    // mode skips caffeinate entirely, so the Mac can sleep as usual — the
+    // worker just won't run while it's asleep. Neither caffeinate mode
+    // overrides a closed laptop lid without an external display attached —
     // that's a hardware-level sleep macOS enforces regardless.
-    func startCaffeinate(watchingPid pid: Int32) {
+    func startCaffeinate(watchingPid pid: Int32, mode: SleepMode) {
+        guard mode != .normal else { return }
+
         let caffeinate = Process()
         caffeinate.executableURL = URL(fileURLWithPath: "/usr/bin/caffeinate")
         var arguments = ["-i", "-s", "-w", String(pid)]
-        // Opt-in: -d also blocks display sleep, so the screen stays lit the
-        // whole time the worker runs. Off by default since it uses more
-        // power for no functional benefit — the worker doesn't need the
-        // screen on, only the system awake.
-        if UserDefaults.standard.bool(forKey: KEEP_DISPLAY_ON_DEFAULTS_KEY) {
+        if mode == .preventSleepAndDisplay {
             arguments.append("-d")
         }
         caffeinate.arguments = arguments
         try? caffeinate.run()
         caffeinateProcess = caffeinate
+
+        maybeShowSleepNotice()
     }
 
     // Shown once, ever — closing the lid sleeps the Mac regardless of the

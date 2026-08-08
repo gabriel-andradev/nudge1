@@ -89,14 +89,23 @@ Railway's worker hosting isn't free forever — it's a trial, then a paid plan. 
 1. Still do Vercel (Step 3 above) — you need the web app hosted regardless. You can skip Railway's Postgres/Redis too if you'd rather use Neon and Upstash, both free forever for a single account.
 2. From the repo root: put your Vercel URL (just the URL, nothing else) in `mac-app/site-url.txt`.
 3. Run `mac-app/build.sh`. It needs the Xcode Command Line Tools — `xcode-select --install` if `swiftc` isn't found.
-4. Open the resulting `mac-app/Nudge1.app` (or drag it into `/Applications`). It reads the URL you set, connects, and starts the worker automatically — no prompts. It also keeps your Mac from sleeping while it's open, so the worker doesn't die when your screen locks.
+4. Open the resulting `mac-app/Nudge1.app` (or drag it into `/Applications`). It reads the URL you set, connects, and starts the worker automatically — no prompts.
 
 Same `DATABASE_URL`, `REDIS_URL`, and `ENCRYPTION_KEY` rule applies: whatever `.env` the app was built against needs to match what's in the local `.env` file the worker reads at `npm run worker` — the app just runs that command for you.
 
-**Important — keep the lid open.** The app prevents the Mac from *idle* sleeping, but closing the lid sleeps it regardless (that's a hardware-level policy macOS enforces, not something any app can override) unless it's connected to an external display. If you close the lid, the worker stops and DMs stop sending. The app shows this as a one-time notice the first time you open it. The View menu has two related toggles:
+**Sleep mode.** The worker button in the top-right of the window toolbar shows a picker when you click it to start the worker:
+
+- **Normal** — the Mac sleeps as usual; the worker just won't run while it's asleep.
+- **Caffeinate** — keeps the system awake for as long as the worker runs, so it survives idle sleep and screen lock. The display can still turn off.
+- **Caffeinate -d** — also keeps the display on for as long as the worker runs.
+
+Your last choice is remembered and reused automatically, including when the app auto-starts at login.
+
+**Important — keep the lid open.** Either caffeinate mode prevents *idle* sleep, but closing the lid sleeps the Mac regardless (that's a hardware-level policy macOS enforces, not something any app can override) unless it's connected to an external display. If you close the lid, the worker stops and DMs stop sending. The app shows this as a one-time notice the first time it starts in a caffeinate mode.
+
+The View menu also has:
 
 - **Launch at Login** — starts Nudge1 (and the worker) automatically whenever you log in, so a restart doesn't quietly stop your DMs.
-- **Keep Display On While Running** — also stops the *screen* from sleeping, not just the system. Off by default since it uses more power for no functional benefit; turn it on only if you specifically need the screen to stay lit.
 
 ## Environment variables
 
