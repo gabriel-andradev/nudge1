@@ -95,9 +95,9 @@ Same `DATABASE_URL`, `REDIS_URL`, and `ENCRYPTION_KEY` rule applies: whatever `.
 
 **Sleep mode.** The worker button in the top-right of the window toolbar shows a picker when you click it to start the worker:
 
-- **Normal** — the Mac sleeps as usual; the worker just won't run while it's asleep.
-- **Caffeinate** — keeps the system awake for as long as the worker runs, so it survives idle sleep and screen lock. The display can still turn off.
-- **Caffeinate -d** — also keeps the display on for as long as the worker runs.
+- **Let Mac Sleep Normally** — the Mac sleeps as usual; the worker just won't run while it's asleep.
+- **Keep Mac Awake (Recommended)** — keeps the system awake for as long as the worker runs, so it survives idle sleep and screen lock. The display can still turn off.
+- **Keep Mac Awake + Screen On** — also keeps the display on for as long as the worker runs.
 
 Your last choice is remembered and reused automatically, including when the app auto-starts at login.
 

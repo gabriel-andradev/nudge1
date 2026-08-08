@@ -29,9 +29,9 @@ enum SleepMode: Int {
 
     var menuTitle: String {
         switch self {
-        case .normal: return "Normal (system can sleep)"
-        case .preventSleep: return "Caffeinate (system awake, display can sleep)"
-        case .preventSleepAndDisplay: return "Caffeinate -d (system + display awake)"
+        case .normal: return "Let Mac Sleep Normally"
+        case .preventSleep: return "Keep Mac Awake (Recommended)"
+        case .preventSleepAndDisplay: return "Keep Mac Awake + Screen On"
         }
     }
 }
