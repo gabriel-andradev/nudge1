@@ -25,6 +25,28 @@ function formatStars(count: number): string {
 const githubIconPath =
   "M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z";
 
+// Matches components/sidebar.tsx's BrandMark exactly and
+// mac-app/gen_icon.swift's Dock icon — the "Nudge1" name and this gradient
+// mark are the project's whole identity, please don't restyle either one.
+const BRAND_GRADIENT =
+  "linear-gradient(135deg, #FEDA75 0%, #FA7E1E 25%, #D62976 50%, #962FBF 75%, #4F5BD5 100%)";
+
+function BrandMark({ size = 32 }: { size?: number }) {
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center rounded-lg font-bold text-white"
+      style={{
+        background: BRAND_GRADIENT,
+        width: size,
+        height: size,
+        fontSize: size * 0.38,
+      }}
+    >
+      N1
+    </div>
+  );
+}
+
 const heroStats = [
   { value: "24/7", label: "Comment monitoring" },
   { value: "1", label: "DM per matched comment" },
@@ -33,22 +55,22 @@ const heroStats = [
 
 const flowSteps = [
   {
-    eyebrow: "Connect",
-    title: "Link your Instagram professional account",
+    number: "01",
+    title: "Connect",
     description:
-      "Sign in by email and connect Instagram once. No password sharing, no browser automation.",
+      "Sign in by email and link your Instagram professional account once. No password sharing, no browser automation.",
   },
   {
-    eyebrow: "Build",
-    title: "Pick a post, keywords, and the DM",
+    number: "02",
+    title: "Build",
     description:
-      "Create a campaign for a reel or post: the keyword to watch, the public reply, and the DM to send.",
+      "Create a campaign for a post or reel: the keyword to watch, the public reply, and the DM to send.",
   },
   {
-    eyebrow: "Deliver",
-    title: "Replies go out through the official API",
+    number: "03",
+    title: "Deliver",
     description:
-      "Webhooks catch comments instantly and a polling sweep catches the ones Instagram never pushes, so nothing is missed. Every send is queued, rate-limited, and logged.",
+      "Webhooks catch comments instantly and a polling sweep catches what the webhook misses. Every send is queued, rate-limited, and logged.",
   },
 ];
 
@@ -69,21 +91,21 @@ const features = [
 
 function AppWindow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-background shadow-2xl shadow-black/50">
+    <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-2xl shadow-black/60">
       <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
         <span className="h-2.5 w-2.5 rounded-full bg-border" />
         <span className="h-2.5 w-2.5 rounded-full bg-border" />
         <span className="h-2.5 w-2.5 rounded-full bg-border" />
         <span className="ml-2 text-xs text-muted">{label}</span>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-6">{children}</div>
     </div>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded border border-border bg-surface p-4">
+    <div className="rounded-xl border border-border bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
     </div>
@@ -115,18 +137,18 @@ function OverviewPreview() {
             Recent — 24 posts from @studio.store
           </p>
         </div>
-        <span className="rounded border border-border px-2 py-1 text-xs text-muted">
+        <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
           Last 50
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="mt-5 grid grid-cols-3 gap-3">
         {overviewStats.map(([label, value]) => (
           <Stat key={label} label={label} value={value} />
         ))}
       </div>
 
-      <div className="mt-4 rounded border border-border bg-surface p-4">
+      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
         <p className="text-sm font-semibold text-foreground">Posts</p>
         <table className="mt-3 w-full text-sm">
           <thead>
@@ -155,7 +177,7 @@ function OverviewPreview() {
 
 function MatchedCommentCard() {
   return (
-    <div className="w-64 rounded-lg border border-border bg-surface p-4 shadow-2xl shadow-black/50">
+    <div className="w-64 rounded-2xl border border-border bg-surface p-4 shadow-2xl shadow-black/60">
       <p className="text-xs text-muted">New comment</p>
       <p className="mt-1 text-sm font-semibold text-foreground">@maya.co</p>
       <p className="mt-1 text-sm text-muted">LINK please</p>
@@ -203,13 +225,13 @@ function DashboardPreview() {
       <h3 className="text-base font-semibold text-foreground">Hello, Maya!</h3>
       <p className="mt-1 text-xs text-muted">2 connected accounts · 340 contacts</p>
 
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="mt-5 grid grid-cols-3 gap-3">
         {dashboardStats.map(([label, value]) => (
           <Stat key={label} label={label} value={value} />
         ))}
       </div>
 
-      <div className="mt-4 rounded border border-border bg-surface p-4">
+      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
         <p className="text-sm font-semibold text-foreground">DMs — Last 7 Days</p>
         <div className="mt-4 flex h-32 items-end gap-2">
           {dashboardChart.map(([day, n]) => (
@@ -225,7 +247,7 @@ function DashboardPreview() {
         </div>
       </div>
 
-      <div className="mt-4 rounded border border-border bg-surface p-4">
+      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
         <p className="text-sm font-semibold text-foreground">Recent Activity</p>
         <div className="mt-3 space-y-2">
           {dashboardActivity.map(([user, automation, status, color]) => (
@@ -241,6 +263,34 @@ function DashboardPreview() {
         </div>
       </div>
     </AppWindow>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4 shrink-0 fill-accent">
+      <path
+        fillRule="evenodd"
+        d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-3.5-3.5a1 1 0 1 1 1.4-1.4l2.8 2.8 6.8-6.8a1 1 0 0 1 1.4 0Z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
+// A soft, low-opacity radial glow behind hero content — the app's own
+// dashboard UI is deliberately gradient-free, but this marketing page is a
+// different surface and can afford one tasteful moment of depth.
+function Glow({ className }: { className: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute -z-10 rounded-full blur-3xl ${className}`}
+      style={{
+        background:
+          "radial-gradient(circle, color-mix(in srgb, var(--color-accent) 35%, transparent) 0%, transparent 70%)",
+      }}
+    />
   );
 }
 
@@ -266,19 +316,20 @@ export default async function Home() {
 
   const stars = await getGitHubStars();
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-40 border-b border-border bg-background">
+    <main className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-3" aria-label="Nudge1 home">
-            <span className="text-lg font-bold text-white">Nudge1</span>
+          <Link href="/" className="flex items-center gap-2.5" aria-label="Nudge1 home">
+            <BrandMark size={30} />
+            <span className="text-base font-semibold text-foreground">Nudge1</span>
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
             <a
               href={BMC_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-400 transition hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-white/5 hover:text-foreground"
               aria-label="Buy me a coffee"
               title="Buy me a coffee"
             >
@@ -290,7 +341,7 @@ export default async function Home() {
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-400 transition hover:text-white"
+              className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-muted transition hover:bg-white/5 hover:text-foreground"
               aria-label="View Nudge1 on GitHub"
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 fill-current">
@@ -300,7 +351,7 @@ export default async function Home() {
             </a>
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-2 bg-cyan-300 px-4 py-2 text-sm font-bold text-zinc-950 transition hover:bg-cyan-200"
+              className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
             >
               Get started
             </Link>
@@ -308,147 +359,163 @@ export default async function Home() {
         </div>
       </header>
 
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-12 sm:px-6 sm:pt-18 lg:grid-cols-[0.95fr_1.05fr] lg:px-8 lg:pb-24">
-        <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-semibold text-zinc-300">
+      <section className="relative px-5 pb-24 pt-24 sm:px-6 sm:pt-32 lg:px-8">
+        <Glow className="left-1/2 top-0 h-[560px] w-[900px] -translate-x-1/2 opacity-60" />
+
+        <div className="mx-auto max-w-3xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-3.5 py-1.5 text-sm font-medium text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
             Open source · Official Meta API
           </div>
 
-          <h1 className="mt-7 text-balance text-5xl font-black leading-[1.02] text-white sm:text-6xl lg:text-7xl">
-            Make every comment start the right DM
+          <h1 className="mt-8 text-balance text-5xl font-semibold leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+            Make every comment
+            <br />
+            start the{" "}
+            <span
+              className="bg-clip-text text-transparent"
+              style={{ backgroundImage: BRAND_GRADIENT }}
+            >
+              right DM
+            </span>
           </h1>
 
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-zinc-300">
-            Open-sourced ManyChat. When someone comments your keyword on a post
-            or reel, they get your DM a second later. Free, self-hosted, and
-            built on the official Instagram API.
+          <p className="mx-auto mt-6 max-w-xl text-balance text-lg leading-8 text-muted">
+            Open-sourced ManyChat. When someone comments your keyword on a
+            post or reel, they get your DM a second later. Free, self-hosted,
+            and built on the official Instagram API.
           </p>
 
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-2 bg-cyan-300 px-6 py-3 text-sm font-bold text-zinc-950 transition hover:bg-cyan-200"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-accent-hover hover:shadow-accent/30"
             >
               Get started
             </Link>
             <a
               href="#how"
-              className="inline-flex items-center justify-center border border-white/10 bg-white/[0.04] px-6 py-3 text-sm font-bold text-white transition hover:border-white/20 hover:bg-white/[0.08]"
+              className="inline-flex items-center justify-center rounded-full border border-border bg-surface/60 px-7 py-3 text-sm font-semibold text-foreground transition hover:border-border-hover hover:bg-surface-hover"
             >
               See how it works
             </a>
           </div>
 
-          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-3">
+          <dl className="mx-auto mt-14 grid max-w-xl grid-cols-3 gap-3">
             {heroStats.map((stat) => (
-              <div key={stat.label} className="border border-white/10 bg-white/[0.035] p-4">
-                <dt className="text-2xl font-black text-white">{stat.value}</dt>
-                <dd className="mt-1 text-xs leading-5 text-zinc-500">{stat.label}</dd>
+              <div key={stat.label} className="rounded-2xl border border-border bg-surface/60 p-4">
+                <dt className="text-2xl font-semibold text-foreground">{stat.value}</dt>
+                <dd className="mt-1 text-xs leading-5 text-muted">{stat.label}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        <div className="relative">
+        <div className="relative mx-auto mt-16 max-w-4xl">
           <OverviewPreview />
-          <div className="absolute -bottom-8 -left-6 hidden lg:block">
+          <div className="absolute -bottom-10 -left-8 hidden lg:block">
             <MatchedCommentCard />
           </div>
         </div>
       </section>
 
-      <section id="how" className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 lg:px-8">
-        <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
-          <div>
-            <p className="text-sm font-bold uppercase text-cyan-200">How it works</p>
-            <h2 className="mt-3 text-4xl font-black leading-tight text-white sm:text-5xl">
-              A comment in, a DM out
-            </h2>
-            <p className="mt-5 text-base leading-8 text-zinc-400">
-              Three steps. Connect an account, build a campaign, and let it run.
-              The webhook handles it live and the poll sweeps up whatever the
-              webhook misses.
-            </p>
-          </div>
-
-          <div className="grid gap-4">
-            {flowSteps.map((step) => (
-              <article
-                key={step.title}
-                className="grid gap-4 border border-white/10 bg-white/[0.035] p-5 sm:grid-cols-[120px_1fr]"
-              >
-                <p className="text-sm font-bold text-cyan-200">{step.eyebrow}</p>
-                <div>
-                  <h3 className="text-xl font-bold text-white">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-400">{step.description}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-y border-white/10 bg-white/[0.025] py-20">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:px-8 lg:items-center">
-          <DashboardPreview />
-
-          <div>
-            <p className="text-sm font-bold uppercase text-cyan-200">The dashboard</p>
-            <h2 className="mt-3 text-4xl font-black leading-tight text-white sm:text-5xl">
-              See exactly what happened
-            </h2>
-            <p className="mt-5 text-base leading-8 text-zinc-400">
-              Every comment event is traceable: queued, matched, sent, skipped,
-              failed, or rate-limited. No black box.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="features" className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-sm font-bold uppercase text-cyan-200">What&rsquo;s included</p>
-          <h2 className="mt-3 text-4xl font-black leading-tight text-white sm:text-5xl">
-            Everything, no tiers
+      <section id="how" className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+            How it works
+          </p>
+          <h2 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+            A comment in, a DM out
           </h2>
-          <p className="mt-5 text-base leading-8 text-zinc-400">
-            It is self-hosted and open source, so there is nothing to unlock. You
-            run it, you own it.
+          <p className="mt-5 text-base leading-8 text-muted">
+            Three steps. Connect an account, build a campaign, and let it
+            run. The webhook handles it live and the poll sweeps up whatever
+            the webhook misses.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid gap-5 sm:grid-cols-3">
+          {flowSteps.map((step) => (
+            <article
+              key={step.title}
+              className="rounded-2xl border border-border bg-surface/60 p-6 transition hover:border-border-hover hover:bg-surface"
+            >
+              <p className="text-3xl font-semibold text-accent/40">{step.number}</p>
+              <h3 className="mt-3 text-lg font-semibold text-foreground">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">{step.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="relative border-y border-border/60 bg-surface/30 py-24">
+        <Glow className="right-0 top-1/2 h-[400px] w-[500px] -translate-y-1/2 opacity-30" />
+        <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:px-8">
+          <DashboardPreview />
+
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+              The dashboard
+            </p>
+            <h2 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+              See exactly what happened
+            </h2>
+            <p className="mt-5 text-base leading-8 text-muted">
+              Every comment event is traceable: queued, matched, sent,
+              skipped, failed, or rate-limited. No black box.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+            What&rsquo;s included
+          </p>
+          <h2 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+            Everything, no tiers
+          </h2>
+          <p className="mt-5 text-base leading-8 text-muted">
+            It is self-hosted and open source, so there is nothing to
+            unlock. You run it, you own it.
+          </p>
+        </div>
+
+        <div className="mx-auto mt-12 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature) => (
             <div
               key={feature}
-              className="border border-white/10 bg-white/[0.035] p-4 text-sm font-semibold text-zinc-200"
+              className="flex items-center gap-2.5 rounded-xl border border-border bg-surface/60 px-4 py-3.5 text-sm font-medium text-foreground"
             >
+              <CheckIcon />
               {feature}
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-6 lg:px-8">
-        <div className="grid gap-8 border border-white/10 bg-surface p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <h2 className="max-w-3xl text-4xl font-black leading-tight text-white sm:text-5xl">
-              Turn your next reel&rsquo;s comments into DMs
-            </h2>
-            <p className="mt-4 text-base text-zinc-400">
-              Free and open source. Star it if it saves you a subscription.
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+      <section className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-border bg-surface p-10 text-center sm:p-16">
+          <Glow className="left-1/2 top-1/2 h-[400px] w-[600px] -translate-x-1/2 -translate-y-1/2 opacity-25" />
+          <h2 className="mx-auto max-w-2xl text-balance text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+            Turn your next reel&rsquo;s comments into DMs
+          </h2>
+          <p className="mt-4 text-base text-muted">
+            Free and open source. Star it if it saves you a subscription.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/login"
-              className="inline-flex items-center justify-center gap-2 bg-cyan-300 px-6 py-3 text-sm font-bold text-zinc-950 transition hover:bg-cyan-200"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-accent-hover"
             >
               Get started
             </Link>
             <a
               href={GITHUB_URL}
-              className="inline-flex items-center justify-center border border-white/10 bg-white/[0.04] px-6 py-3 text-sm font-bold text-white transition hover:border-white/20 hover:bg-white/[0.08]"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center rounded-full border border-border bg-background/60 px-7 py-3 text-sm font-semibold text-foreground transition hover:border-border-hover hover:bg-surface-hover"
             >
               View on GitHub
             </a>
@@ -456,24 +523,39 @@ export default async function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 py-8">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 text-sm text-zinc-500 sm:px-6 lg:px-8">
-          <span className="font-semibold text-zinc-300">Nudge1</span>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 transition hover:text-white"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-              className="h-4 w-4 fill-current"
+      <footer className="border-t border-border/60 py-10">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-6 px-5 sm:flex-row sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={24} />
+            <span className="text-sm font-semibold text-foreground">Nudge1</span>
+          </div>
+          <div className="flex items-center gap-5 text-sm text-muted">
+            <a href="/privacy" className="transition hover:text-foreground">
+              Privacy
+            </a>
+            <a href="/terms" className="transition hover:text-foreground">
+              Terms
+            </a>
+            <a
+              href={BMC_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="transition hover:text-foreground"
             >
-              <path d={githubIconPath} />
-            </svg>
-            {stars !== null && <span>{formatStars(stars)}</span>}
-          </a>
+              Donate
+            </a>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 transition hover:text-foreground"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 fill-current">
+                <path d={githubIconPath} />
+              </svg>
+              {stars !== null && <span>{formatStars(stars)}</span>}
+            </a>
+          </div>
         </div>
       </footer>
     </main>
