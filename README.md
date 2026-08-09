@@ -2,9 +2,9 @@
 
 # Nudge1
 
-Open-sourced ManyChat for Instagram comment-to-DM automation.
+Open source, self-hosted Instagram comment-to-DM automation.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-black.svg)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/mike1ros-jpg/nudge1?style=flat&color=black)](https://github.com/mike1ros-jpg/nudge1/stargazers)
 [![Built with Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
 
@@ -146,4 +146,9 @@ If Nudge1 is useful to you, star it. It is the simplest way to help the project 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+AGPL-3.0. Copyright (c) 2026 Wan Mikhail Roslan. See [LICENSE](LICENSE).
+
+If you modify Nudge1 and run it as a service for others, the AGPL requires
+you to make your modified source available to them too. Larger
+organizations that want to use Nudge1 without that requirement can get a
+commercial license instead — see [COMMERCIAL.md](COMMERCIAL.md).
