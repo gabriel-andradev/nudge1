@@ -121,7 +121,8 @@ function Stat({
 }
 
 // A faithful copy of the real home page (Campaigns) — same stat tones,
-// same panels — with made-up numbers, not a real workspace's data.
+// same panels, same campaign card layout — with made-up numbers, not a
+// real workspace's data.
 const campaignStats = [
   { label: "Followers", value: "8,412", tone: "text-stat-ctr" },
   { label: "Active Campaigns", value: "6", tone: "text-foreground" },
@@ -142,6 +143,107 @@ const recentActivity = [
   ["@shop.ava", "Lead magnet", "Queued", "text-warning"],
 ];
 
+const dailySends = [
+  { label: "Today", value: "42" },
+  { label: "Yesterday", value: "38" },
+  { label: "7-Day Avg", value: "40.1" },
+];
+
+const followerGrowth = [
+  { label: "Today", value: "+12" },
+  { label: "Yesterday", value: "+9" },
+  { label: "7-Day Avg", value: "+10.3" },
+];
+
+const campaignCards = [
+  {
+    name: "Spring Guide",
+    handle: "studio.store",
+    keywords: ["GUIDE", "LINK"],
+    message: "Here's your free guide — link's in your inbox!",
+    runs: 214,
+    ctr: "41.2",
+    sent: 198,
+    skipped: 12,
+    failed: 4,
+    clicks: 88,
+  },
+  {
+    name: "Price Check",
+    handle: "studio.store",
+    keywords: ["PRICE"],
+    message: "Our current pricing and next steps, sent your way.",
+    runs: 96,
+    ctr: "33.8",
+    sent: 90,
+    skipped: 4,
+    failed: 2,
+    clicks: 32,
+  },
+];
+
+// A static approximation of components/stat-chart.tsx's Sparkline (same
+// monotone-curve-with-fading-fill look) — no recharts needed for a fixed
+// marketing illustration.
+function DailySendsSparkline() {
+  const path =
+    "M0,40 C20,38 30,20 50,22 C70,24 80,44 100,42 C120,40 130,10 150,8 C170,6 180,30 200,28 C220,26 230,14 250,12 C265,10 275,18 280,16";
+  return (
+    <svg viewBox="0 0 280 56" className="mt-3 h-14 w-full" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="landing-sparkline-fill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="5%" stopColor="var(--color-accent)" stopOpacity="0.3" />
+          <stop offset="95%" stopColor="var(--color-accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${path} L280,56 L0,56 Z`} fill="url(#landing-sparkline-fill)" />
+      <path d={path} fill="none" stroke="var(--color-accent)" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+function CampaignCard({ campaign }: { campaign: (typeof campaignCards)[number] }) {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-foreground">{campaign.name}</h3>
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted">
+              @{campaign.handle}
+            </span>
+            <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+              Active
+            </span>
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {campaign.keywords.map((kw) => (
+              <span
+                key={kw}
+                className="rounded-md border border-accent/10 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent"
+              >
+                {kw}
+              </span>
+            ))}
+          </div>
+          <p className="truncate text-sm text-muted">&ldquo;{campaign.message}&rdquo;</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <span className="font-semibold text-foreground">{campaign.runs} runs</span>
+            <span className="font-semibold text-stat-ctr">{campaign.ctr}% CTR</span>
+            <span className="font-medium text-accent">{campaign.sent} sent</span>
+            <span className="font-medium text-warning">{campaign.skipped} skipped</span>
+            <span className="font-medium text-error">{campaign.failed} failed</span>
+            <span className="font-medium text-stat-clicks">{campaign.clicks} clicks</span>
+          </div>
+        </div>
+        <div className="relative h-6 w-11 shrink-0 rounded-full bg-accent">
+          <span className="absolute left-6 top-1 h-4 w-4 rounded-full bg-white shadow-sm" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CampaignsPreview() {
   return (
     <AppWindow label="app / campaigns">
@@ -151,34 +253,97 @@ function CampaignsPreview() {
         ))}
       </div>
 
-      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-semibold text-foreground">Top Keywords</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {topKeywords.map(([word, count]) => (
-            <span
-              key={word}
-              className="rounded-full border border-border px-3 py-1 text-xs text-muted"
-            >
-              {word}: {count}
-            </span>
-          ))}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm font-semibold text-foreground">Top Keywords</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {topKeywords.map(([word, count]) => (
+              <span
+                key={word}
+                className="rounded-full border border-border px-3 py-1 text-xs text-muted"
+              >
+                {word}: {count}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm font-semibold text-foreground">Recent Activity</p>
+          <div className="mt-3 space-y-2">
+            {recentActivity.map(([user, automation, status, color]) => (
+              <div
+                key={user}
+                className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-0"
+              >
+                <span className="truncate text-foreground">{user}</span>
+                <span className="truncate text-muted">{automation}</span>
+                <span className={`text-sm ${color}`}>{status}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-semibold text-foreground">Recent Activity</p>
-        <div className="mt-3 space-y-2">
-          {recentActivity.map(([user, automation, status, color]) => (
-            <div
-              key={user}
-              className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-0"
-            >
-              <span className="truncate text-foreground">{user}</span>
-              <span className="truncate text-muted">{automation}</span>
-              <span className={`text-sm ${color}`}>{status}</span>
-            </div>
-          ))}
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm font-semibold text-foreground">Daily Sends</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {dailySends.map((row) => (
+              <div key={row.label}>
+                <p className="text-[11px] text-muted">{row.label}</p>
+                <p className="mt-0.5 text-sm font-semibold text-foreground">{row.value}</p>
+              </div>
+            ))}
+          </div>
+          <DailySendsSparkline />
         </div>
+
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm font-semibold text-foreground">Follower Growth</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {followerGrowth.map((row) => (
+              <div key={row.label}>
+                <p className="text-[11px] text-muted">{row.label}</p>
+                <p className="mt-0.5 text-sm font-semibold text-foreground">{row.value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <p className="text-sm font-semibold text-foreground">System Status</p>
+          <div className="mt-3 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Worker</span>
+              <span className="font-semibold text-success">Running</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Redis</span>
+              <span className="font-semibold text-foreground">84,204 / 500K</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">2 campaigns</p>
+        <div className="flex gap-2">
+          <span className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted">
+            Import
+          </span>
+          <span className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white">
+            New Campaign
+          </span>
+        </div>
+      </div>
+      <div className="mt-3 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
+        Search campaigns by name, keyword, or message…
+      </div>
+      <div className="mt-3 space-y-3">
+        {campaignCards.map((campaign) => (
+          <CampaignCard key={campaign.name} campaign={campaign} />
+        ))}
       </div>
     </AppWindow>
   );
@@ -202,54 +367,16 @@ function MatchedCommentCard() {
   );
 }
 
-const dailySends = [
-  { label: "Today", value: "42" },
-  { label: "Yesterday", value: "38" },
-  { label: "7-Day Avg", value: "40.1" },
-];
-
-const followerGrowth = [
-  { label: "Today", value: "+12" },
-  { label: "Yesterday", value: "+9" },
-  { label: "7-Day Avg", value: "+10.3" },
-];
-
-function MiniStatRow({ title, rows }: { title: string; rows: { label: string; value: string }[] }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="text-sm font-semibold text-foreground">{title}</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {rows.map((row) => (
-          <div key={row.label}>
-            <p className="text-[11px] text-muted">{row.label}</p>
-            <p className="mt-0.5 text-sm font-semibold text-foreground">{row.value}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function SystemPreview() {
+// The second showcase moment zooms into just the campaign cards — same
+// real layout as CampaignsPreview's list, larger and on their own, to
+// back up the "every event is traceable" copy next to it.
+function CampaignDetailPreview() {
   return (
     <AppWindow label="app / campaigns">
-      <MiniStatRow title="Daily Sends" rows={dailySends} />
-      <div className="mt-4">
-        <MiniStatRow title="Follower Growth" rows={followerGrowth} />
-      </div>
-
-      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-semibold text-foreground">System Status</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-[11px] text-muted">Worker</p>
-            <p className="mt-0.5 text-sm font-semibold text-success">Running</p>
-          </div>
-          <div>
-            <p className="text-[11px] text-muted">Redis (this month)</p>
-            <p className="mt-0.5 text-sm font-semibold text-foreground">84,204 / 500,000</p>
-          </div>
-        </div>
+      <div className="space-y-3">
+        {campaignCards.map((campaign) => (
+          <CampaignCard key={campaign.name} campaign={campaign} />
+        ))}
       </div>
     </AppWindow>
   );
@@ -400,7 +527,7 @@ export default async function Home() {
           </dl>
         </div>
 
-        <div className="relative mx-auto mt-16 max-w-4xl">
+        <div className="relative mx-auto mt-16 max-w-5xl">
           <CampaignsPreview />
           <div className="absolute -bottom-10 -left-8 hidden lg:block">
             <MatchedCommentCard />
@@ -440,7 +567,7 @@ export default async function Home() {
       <section className="relative border-y border-border/60 bg-surface/30 py-24">
         <Glow className="right-0 top-1/2 h-[400px] w-[500px] -translate-y-1/2 opacity-30" />
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:px-8">
-          <SystemPreview />
+          <CampaignDetailPreview />
 
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide text-accent">
