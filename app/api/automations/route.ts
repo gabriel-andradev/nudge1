@@ -140,7 +140,6 @@ export async function GET(request: NextRequest) {
         select: {
           id: true,
           slug: true,
-          label: true,
           destinationUrl: true,
           _count: { select: { clicks: true } },
         },
@@ -402,7 +401,6 @@ export async function POST(request: NextRequest) {
               create: {
                 workspaceId,
                 slug: generateTrackedLinkSlug(),
-                label: "Primary campaign link",
                 destinationUrl: trackedDestinationUrl,
               },
             },
@@ -534,7 +532,6 @@ export async function PATCH(request: NextRequest) {
           workspaceId,
           automationId,
           slug: generateTrackedLinkSlug(),
-          label: "Primary campaign link",
           destinationUrl: trackedDestinationUrl,
         },
       });

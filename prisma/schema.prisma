@@ -255,7 +255,6 @@ model TrackedLink {
   workspaceId    String
   automationId   String
   slug           String   @unique
-  label          String?
   destinationUrl String
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

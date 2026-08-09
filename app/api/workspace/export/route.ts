@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { getCurrentWorkspaceId } from "@/lib/auth";
 import { prisma } from "@/lib/db/client";
+import { addSheet } from "@/lib/excel";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -60,17 +61,18 @@ export async function GET() {
   workbook.creator = "Nudge1";
   workbook.created = new Date();
 
-  const campaignsSheet = workbook.addWorksheet("Campaigns");
-  campaignsSheet.columns = [
-    { header: "Name", key: "name", width: 28 },
-    { header: "Goal", key: "goal", width: 30 },
-    { header: "Status", key: "status", width: 10 },
-    { header: "Keywords", key: "keywords", width: 24 },
-    { header: "DM Message", key: "dmMessage", width: 40 },
-    { header: "Public Reply", key: "publicReply", width: 12 },
-    { header: "Created", key: "createdAt", width: 14 },
-  ];
-  campaignsSheet.addRows(
+  addSheet(
+    workbook,
+    "Campaigns",
+    [
+      { header: "Name", key: "name", width: 28 },
+      { header: "Goal", key: "goal", width: 30 },
+      { header: "Status", key: "status", width: 10 },
+      { header: "Keywords", key: "keywords", width: 24 },
+      { header: "DM Message", key: "dmMessage", width: 40 },
+      { header: "Public Reply", key: "publicReply", width: 12 },
+      { header: "Created", key: "createdAt", width: 14 },
+    ],
     automations.map((a) => ({
       name: a.name,
       goal: a.goal ?? "",
@@ -81,19 +83,19 @@ export async function GET() {
       createdAt: a.createdAt.toISOString().slice(0, 10),
     }))
   );
-  campaignsSheet.getRow(1).font = { bold: true };
 
-  const dmLogsSheet = workbook.addWorksheet("DM Logs");
-  dmLogsSheet.columns = [
-    { header: "Commenter", key: "commenter", width: 22 },
-    { header: "Comment", key: "comment", width: 30 },
-    { header: "Matched Keyword", key: "keyword", width: 16 },
-    { header: "Status", key: "status", width: 14 },
-    { header: "Sent At", key: "sentAt", width: 20 },
-    { header: "Error", key: "error", width: 30 },
-    { header: "Created", key: "createdAt", width: 20 },
-  ];
-  dmLogsSheet.addRows(
+  addSheet(
+    workbook,
+    "DM Logs",
+    [
+      { header: "Commenter", key: "commenter", width: 22 },
+      { header: "Comment", key: "comment", width: 30 },
+      { header: "Matched Keyword", key: "keyword", width: 16 },
+      { header: "Status", key: "status", width: 14 },
+      { header: "Sent At", key: "sentAt", width: 20 },
+      { header: "Error", key: "error", width: 30 },
+      { header: "Created", key: "createdAt", width: 20 },
+    ],
     dmLogs.map((log) => ({
       commenter: log.commenterName ?? "",
       comment: log.commentText,
@@ -104,17 +106,17 @@ export async function GET() {
       createdAt: log.createdAt.toISOString(),
     }))
   );
-  dmLogsSheet.getRow(1).font = { bold: true };
 
-  const linksSheet = workbook.addWorksheet("Tracked Links");
-  linksSheet.columns = [
-    { header: "Campaign", key: "campaign", width: 28 },
-    { header: "Slug", key: "slug", width: 16 },
-    { header: "Destination", key: "destination", width: 40 },
-    { header: "Total Clicks", key: "clicks", width: 12 },
-    { header: "Created", key: "createdAt", width: 14 },
-  ];
-  linksSheet.addRows(
+  addSheet(
+    workbook,
+    "Tracked Links",
+    [
+      { header: "Campaign", key: "campaign", width: 28 },
+      { header: "Slug", key: "slug", width: 16 },
+      { header: "Destination", key: "destination", width: 40 },
+      { header: "Total Clicks", key: "clicks", width: 12 },
+      { header: "Created", key: "createdAt", width: 14 },
+    ],
     trackedLinks.map((link) => ({
       campaign: link.automation.name,
       slug: link.slug,
@@ -123,7 +125,6 @@ export async function GET() {
       createdAt: link.createdAt.toISOString().slice(0, 10),
     }))
   );
-  linksSheet.getRow(1).font = { bold: true };
 
   const buffer = await workbook.xlsx.writeBuffer();
 

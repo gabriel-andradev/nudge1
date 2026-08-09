@@ -5,10 +5,6 @@ function instagramGraphBase() {
   return `https://graph.instagram.com/${getMetaGraphApiVersion()}`;
 }
 
-function facebookGraphBase() {
-  return `https://graph.facebook.com/${getMetaGraphApiVersion()}`;
-}
-
 export class MetaApiError extends Error {
   constructor(
     public code: number,
@@ -89,16 +85,6 @@ export interface InstagramMedia {
   permalink?: string;
   like_count?: number;
   comments_count?: number;
-}
-
-export interface InstagramMediaInsights {
-  views?: number;
-  reach?: number;
-  likes?: number;
-  comments?: number;
-  saved?: number;
-  shares?: number;
-  total_interactions?: number;
 }
 
 interface TokenResponse {
@@ -374,19 +360,6 @@ export async function sendCommentReply(
   return handleResponse(response);
 }
 
-export async function getMediaComments(
-  accessToken: string,
-  mediaId: string
-): Promise<InstagramComment[]> {
-  const url = new URL(`${instagramGraphBase()}/${mediaId}/comments`);
-  url.searchParams.set("fields", "id,text,from,timestamp");
-  url.searchParams.set("access_token", accessToken);
-
-  const response = await fetch(url.toString());
-  const data = await handleResponse<{ data: InstagramComment[] }>(response);
-  return data.data;
-}
-
 /**
  * Recent comments on a media, newest first, each with its replies so the caller
  * can tell whether the account owner has already responded. Pagination stops as
@@ -605,36 +578,6 @@ export async function getAllUserMedia(
   return results.slice(0, max);
 }
 
-/**
- * Fetch per-media insight metrics (views, reach, saved, shares, etc.).
- *
- * Requires the `instagram_business_manage_insights` permission — accounts
- * connected before that scope was requested will throw a PermissionError.
- * Metric validity varies by media type, so pass only metrics that apply to
- * the given media (e.g. `views` is not valid for image posts on some accounts).
- */
-export async function getMediaInsights(
-  accessToken: string,
-  mediaId: string,
-  metrics: string[]
-): Promise<InstagramMediaInsights> {
-  const url = new URL(`${instagramGraphBase()}/${mediaId}/insights`);
-  url.searchParams.set("metric", metrics.join(","));
-  url.searchParams.set("access_token", accessToken);
-
-  const response = await fetch(url.toString());
-  const data = await handleResponse<{
-    data: Array<{ name: string; values: Array<{ value: number }> }>;
-  }>(response);
-
-  const result: InstagramMediaInsights = {};
-  for (const entry of data.data) {
-    result[entry.name as keyof InstagramMediaInsights] =
-      entry.values?.[0]?.value ?? 0;
-  }
-  return result;
-}
-
 export async function getLongLivedToken(
   shortLivedToken: string
 ): Promise<{ accessToken: string; expiresIn: number }> {
@@ -686,13 +629,5 @@ export async function subscribeInstagramAccountToWebhooks(
     }
   );
 
-  return handleResponse(response);
-}
-
-export async function debugToken(inputToken: string, accessToken: string) {
-  const url = new URL(`${facebookGraphBase()}/debug_token`);
-  url.searchParams.set("input_token", inputToken);
-  url.searchParams.set("access_token", accessToken);
-  const response = await fetch(url.toString());
   return handleResponse(response);
 }
