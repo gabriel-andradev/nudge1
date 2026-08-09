@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 export const metadata: Metadata = {
   title: "Nudge1 - Open source Instagram comment-to-DM automation",
   description:
-    "A free, self-hosted ManyChat alternative. Turn Instagram keyword comments into automatic private replies using the official Meta API.",
+    "A free, self-hosted Instagram automation tool. Turn keyword comments into automatic private replies using the official Meta API.",
 };
 
 const GITHUB_URL = "https://github.com/mike1ros-jpg/nudge1";
@@ -103,73 +103,82 @@ function AppWindow({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  tone = "text-foreground",
+}: {
+  label: string;
+  value: string;
+  tone?: string;
+}) {
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
+      <p className={`mt-1 text-2xl font-semibold ${tone}`}>{value}</p>
     </div>
   );
 }
 
-const overviewStats = [
-  ["Views", "847.2K"],
-  ["Reach", "612.4K"],
-  ["Likes", "38.1K"],
-  ["Comments", "4,204"],
-  ["Saved", "9,712"],
-  ["Shares", "2,340"],
+// A faithful copy of the real home page (Campaigns) — same stat tones,
+// same panels — with made-up numbers, not a real workspace's data.
+const campaignStats = [
+  { label: "Followers", value: "8,412", tone: "text-stat-ctr" },
+  { label: "Active Campaigns", value: "6", tone: "text-foreground" },
+  { label: "DMs Sent", value: "1,284", tone: "text-accent" },
+  { label: "Clicks", value: "356", tone: "text-stat-clicks" },
+  { label: "Contacts", value: "2,140", tone: "text-warning" },
 ];
 
-const overviewPosts = [
-  ["Spring drop reel", "214.8K", "9.1K", "Apr 3"],
-  ["Restock haul", "88.4K", "5.2K", "Mar 28"],
-  ["Behind the studio", "51.3K", "3.4K", "Mar 21"],
+const topKeywords = [
+  ["GUIDE", "214"],
+  ["LINK", "88"],
+  ["PRICE", "51"],
 ];
 
-function OverviewPreview() {
+const recentActivity = [
+  ["@maya.co", "Product guide reply", "Sent", "text-success"],
+  ["@founder.ray", "Price request", "Sent", "text-success"],
+  ["@shop.ava", "Lead magnet", "Queued", "text-warning"],
+];
+
+function CampaignsPreview() {
   return (
-    <AppWindow label="app / overview">
-      <div className="flex items-end justify-between">
-        <div>
-          <h3 className="text-base font-semibold text-foreground">Overview</h3>
-          <p className="mt-1 text-xs text-muted">
-            Recent — 24 posts from @studio.store
-          </p>
-        </div>
-        <span className="rounded-full border border-border px-3 py-1 text-xs text-muted">
-          Last 50
-        </span>
-      </div>
-
-      <div className="mt-5 grid grid-cols-3 gap-3">
-        {overviewStats.map(([label, value]) => (
-          <Stat key={label} label={label} value={value} />
+    <AppWindow label="app / campaigns">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+        {campaignStats.map((stat) => (
+          <Stat key={stat.label} label={stat.label} value={stat.value} tone={stat.tone} />
         ))}
       </div>
 
       <div className="mt-4 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-semibold text-foreground">Posts</p>
-        <table className="mt-3 w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-zinc-500">
-              <th className="pb-2 pr-3 font-medium">Post</th>
-              <th className="pb-2 px-3 text-right font-medium">Views</th>
-              <th className="pb-2 px-3 text-right font-medium">Likes</th>
-              <th className="pb-2 pl-3 text-right font-medium">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {overviewPosts.map(([post, views, likes, date]) => (
-              <tr key={post} className="border-b border-border last:border-0">
-                <td className="py-2 pr-3 text-foreground">{post}</td>
-                <td className="py-2 px-3 text-right text-muted">{views}</td>
-                <td className="py-2 px-3 text-right text-muted">{likes}</td>
-                <td className="py-2 pl-3 text-right text-zinc-500">{date}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p className="text-sm font-semibold text-foreground">Top Keywords</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {topKeywords.map(([word, count]) => (
+            <span
+              key={word}
+              className="rounded-full border border-border px-3 py-1 text-xs text-muted"
+            >
+              {word}: {count}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
+        <p className="text-sm font-semibold text-foreground">Recent Activity</p>
+        <div className="mt-3 space-y-2">
+          {recentActivity.map(([user, automation, status, color]) => (
+            <div
+              key={user}
+              className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-0"
+            >
+              <span className="truncate text-foreground">{user}</span>
+              <span className="truncate text-muted">{automation}</span>
+              <span className={`text-sm ${color}`}>{status}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </AppWindow>
   );
@@ -193,73 +202,53 @@ function MatchedCommentCard() {
   );
 }
 
-const dashboardStats = [
-  ["Active Campaigns", "8"],
-  ["DMs Sent", "1,284"],
-  ["Skipped", "42"],
-  ["Failed", "3"],
-  ["Clicks", "356"],
-  ["CTR", "27.7%"],
+const dailySends = [
+  { label: "Today", value: "42" },
+  { label: "Yesterday", value: "38" },
+  { label: "7-Day Avg", value: "40.1" },
 ];
 
-const dashboardChart: [string, number][] = [
-  ["Mon", 42],
-  ["Tue", 68],
-  ["Wed", 51],
-  ["Thu", 94],
-  ["Fri", 120],
-  ["Sat", 86],
-  ["Sun", 73],
+const followerGrowth = [
+  { label: "Today", value: "+12" },
+  { label: "Yesterday", value: "+9" },
+  { label: "7-Day Avg", value: "+10.3" },
 ];
 
-const dashboardActivity = [
-  ["@maya.co", "Product guide reply", "Sent", "text-success"],
-  ["@founder.ray", "Price request", "Sent", "text-success"],
-  ["@shop.ava", "Lead magnet", "Queued", "text-warning"],
-];
-
-function DashboardPreview() {
-  const maxDM = Math.max(...dashboardChart.map(([, n]) => n));
+function MiniStatRow({ title, rows }: { title: string; rows: { label: string; value: string }[] }) {
   return (
-    <AppWindow label="app / dashboard">
-      <h3 className="text-base font-semibold text-foreground">Hello, Maya!</h3>
-      <p className="mt-1 text-xs text-muted">2 connected accounts · 340 contacts</p>
-
-      <div className="mt-5 grid grid-cols-3 gap-3">
-        {dashboardStats.map(([label, value]) => (
-          <Stat key={label} label={label} value={value} />
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <p className="text-sm font-semibold text-foreground">{title}</p>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {rows.map((row) => (
+          <div key={row.label}>
+            <p className="text-[11px] text-muted">{row.label}</p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">{row.value}</p>
+          </div>
         ))}
       </div>
+    </div>
+  );
+}
 
-      <div className="mt-4 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-semibold text-foreground">DMs — Last 7 Days</p>
-        <div className="mt-4 flex h-32 items-end gap-2">
-          {dashboardChart.map(([day, n]) => (
-            <div key={day} className="flex flex-1 flex-col items-center gap-2">
-              <span className="text-[10px] text-muted">{n}</span>
-              <div
-                className="w-full rounded-sm bg-accent"
-                style={{ height: `${Math.max((n / maxDM) * 100, 4)}%` }}
-              />
-              <span className="text-[10px] text-zinc-500">{day}</span>
-            </div>
-          ))}
-        </div>
+function SystemPreview() {
+  return (
+    <AppWindow label="app / campaigns">
+      <MiniStatRow title="Daily Sends" rows={dailySends} />
+      <div className="mt-4">
+        <MiniStatRow title="Follower Growth" rows={followerGrowth} />
       </div>
 
       <div className="mt-4 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-semibold text-foreground">Recent Activity</p>
-        <div className="mt-3 space-y-2">
-          {dashboardActivity.map(([user, automation, status, color]) => (
-            <div
-              key={user}
-              className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-0"
-            >
-              <span className="truncate text-foreground">{user}</span>
-              <span className="truncate text-muted">{automation}</span>
-              <span className={`text-sm ${color}`}>{status}</span>
-            </div>
-          ))}
+        <p className="text-sm font-semibold text-foreground">System Status</p>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-[11px] text-muted">Worker</p>
+            <p className="mt-0.5 text-sm font-semibold text-success">Running</p>
+          </div>
+          <div>
+            <p className="text-[11px] text-muted">Redis (this month)</p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">84,204 / 500,000</p>
+          </div>
         </div>
       </div>
     </AppWindow>
@@ -381,9 +370,9 @@ export default async function Home() {
           </h1>
 
           <p className="mx-auto mt-6 max-w-xl text-balance text-lg leading-8 text-muted">
-            Open-sourced ManyChat. When someone comments your keyword on a
-            post or reel, they get your DM a second later. Free, self-hosted,
-            and built on the official Instagram API.
+            When someone comments your keyword on a post or reel, they get
+            your DM a second later. Free, self-hosted, and built on the
+            official Instagram API.
           </p>
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -412,7 +401,7 @@ export default async function Home() {
         </div>
 
         <div className="relative mx-auto mt-16 max-w-4xl">
-          <OverviewPreview />
+          <CampaignsPreview />
           <div className="absolute -bottom-10 -left-8 hidden lg:block">
             <MatchedCommentCard />
           </div>
@@ -451,18 +440,19 @@ export default async function Home() {
       <section className="relative border-y border-border/60 bg-surface/30 py-24">
         <Glow className="right-0 top-1/2 h-[400px] w-[500px] -translate-y-1/2 opacity-30" />
         <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:px-8">
-          <DashboardPreview />
+          <SystemPreview />
 
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide text-accent">
-              The dashboard
+              Full visibility
             </p>
             <h2 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
               See exactly what happened
             </h2>
             <p className="mt-5 text-base leading-8 text-muted">
               Every comment event is traceable: queued, matched, sent,
-              skipped, failed, or rate-limited. No black box.
+              skipped, failed, or rate-limited. Worker health and Redis usage
+              right there too. No black box.
             </p>
           </div>
         </div>
