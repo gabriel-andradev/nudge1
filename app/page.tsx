@@ -349,24 +349,6 @@ function CampaignsPreview() {
   );
 }
 
-function MatchedCommentCard() {
-  return (
-    <div className="w-64 rounded-2xl border border-border bg-surface p-4 shadow-2xl shadow-black/60">
-      <p className="text-xs text-muted">New comment</p>
-      <p className="mt-1 text-sm font-semibold text-foreground">@maya.co</p>
-      <p className="mt-1 text-sm text-muted">LINK please</p>
-      <div className="mt-3 border-t border-border pt-3">
-        <p className="text-xs text-muted">
-          Matched <span className="text-accent">GUIDE</span>
-        </p>
-        <p className="mt-1 text-sm font-medium text-success">
-          Queued private reply
-        </p>
-      </div>
-    </div>
-  );
-}
-
 // The second showcase moment zooms into just the campaign cards — same
 // real layout as CampaignsPreview's list, larger and on their own, to
 // back up the "every event is traceable" copy next to it.
@@ -529,9 +511,6 @@ export default async function Home() {
 
         <div className="relative mx-auto mt-16 max-w-5xl">
           <CampaignsPreview />
-          <div className="absolute -bottom-10 -left-8 hidden lg:block">
-            <MatchedCommentCard />
-          </div>
         </div>
       </section>
 
