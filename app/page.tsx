@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
+import { AI_SETUP_PROMPT } from "@/lib/ai-setup-prompt";
+import CopyPromptButton from "@/components/copy-prompt-button";
 
 export const metadata: Metadata = {
   title: "Nudge1 - Open source Instagram comment-to-DM automation",
@@ -427,11 +429,11 @@ export default async function Home() {
               href={BMC_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-white/5 hover:text-foreground"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-white/5 hover:text-foreground"
               aria-label="Buy me a coffee"
               title="Buy me a coffee"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-current">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-current">
                 <path d="M18.5 3H2v10a5 5 0 0 0 5 5h5a5 5 0 0 0 5-5v-1h1.5a3.5 3.5 0 0 0 0-7H18.5V3ZM18 6.5h.5a1 1 0 0 1 0 2H18v-2ZM8 20h4a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2Z" />
               </svg>
             </a>
@@ -447,12 +449,14 @@ export default async function Home() {
               </svg>
               {stars !== null && <span>{formatStars(stars)}</span>}
             </a>
-            <Link
-              href="/login"
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
               className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
             >
-              Get started
-            </Link>
+              TOTALLY FREE!
+            </a>
           </div>
         </div>
       </header>
@@ -485,12 +489,14 @@ export default async function Home() {
           </p>
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/login"
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-accent-hover hover:shadow-accent/30"
             >
               Get started
-            </Link>
+            </a>
             <a
               href="#how"
               className="inline-flex items-center justify-center rounded-full border border-border bg-surface/60 px-7 py-3 text-sm font-semibold text-foreground transition hover:border-border-hover hover:bg-surface-hover"
@@ -512,6 +518,47 @@ export default async function Home() {
         <div className="relative mx-auto mt-16 max-w-5xl">
           <CampaignsPreview />
         </div>
+      </section>
+
+      <section id="install" className="mx-auto w-full max-w-6xl px-5 pb-24 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-wide text-accent">
+            Get started
+          </p>
+          <h2 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+            Paste this into your AI assistant
+          </h2>
+          <p className="mt-5 text-base leading-8 text-muted">
+            Open Claude Code or Cursor, paste the prompt below, and it clones
+            the repo and walks you through hosting it in plain language —
+            free database, free Redis, free web hosting. No coding required.
+          </p>
+        </div>
+
+        <div className="mx-auto mt-10 max-w-3xl overflow-hidden rounded-2xl border border-border bg-surface/60">
+          <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
+            <span className="text-xs font-medium uppercase tracking-wide text-muted">
+              Copy-paste prompt
+            </span>
+            <CopyPromptButton text={AI_SETUP_PROMPT} />
+          </div>
+          <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap px-5 py-5 text-left text-xs leading-6 text-muted">
+            {AI_SETUP_PROMPT}
+          </pre>
+        </div>
+
+        <p className="mx-auto mt-4 max-w-3xl text-center text-xs text-muted">
+          Full manual setup guide is in{" "}
+          <a
+            href={`${GITHUB_URL}/blob/main/docs/setup.md`}
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-foreground"
+          >
+            docs/setup.md
+          </a>
+          .
+        </p>
       </section>
 
       <section id="how" className="mx-auto w-full max-w-6xl px-5 py-24 sm:px-6 lg:px-8">
@@ -601,12 +648,12 @@ export default async function Home() {
             Free and open source. Star it if it saves you a subscription.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link
-              href="/login"
+            <a
+              href="#install"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-accent-hover"
             >
               Get started
-            </Link>
+            </a>
             <a
               href={GITHUB_URL}
               target="_blank"
