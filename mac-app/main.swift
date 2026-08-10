@@ -350,24 +350,38 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
     }
 
     // The toolbar's worker button, clicked while stopped: offers the sleep
-    // mode to start with instead of silently reusing whatever ran last.
+    // mode to start with instead of silently reusing whatever ran last. A
+    // popup dialog, matching confirmStopWorker() below, rather than a menu.
     func presentStartMenu() {
-        let menu = NSMenu()
-        for mode in [SleepMode.normal, .preventSleep, .preventSleepAndDisplay] {
-            let item = menu.addItem(withTitle: mode.menuTitle, action: #selector(startWithModeAction(_:)), keyEquivalent: "")
-            item.target = self
-            item.tag = mode.rawValue
-            if mode == currentSleepMode() {
-                item.state = .on
+        let alert = NSAlert()
+        alert.messageText = "Start the worker"
+        alert.informativeText = "Choose one:"
+        alert.alertStyle = .informational
+        // First-added button is the rightmost and the Return-key default.
+        alert.addButton(withTitle: SleepMode.preventSleep.menuTitle)
+        alert.addButton(withTitle: SleepMode.preventSleepAndDisplay.menuTitle)
+        alert.addButton(withTitle: SleepMode.normal.menuTitle)
+        alert.addButton(withTitle: "Cancel")
+
+        let handleResponse: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            let mode: SleepMode?
+            switch response {
+            case .alertFirstButtonReturn: mode = .preventSleep
+            case .alertSecondButtonReturn: mode = .preventSleepAndDisplay
+            case .alertThirdButtonReturn: mode = .normal
+            default: mode = nil // Cancel
+            }
+            if let mode {
+                self?.startWorker(mode: mode)
             }
         }
-        if let button = workerToolbarButton {
-            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
-        }
-    }
 
-    @objc func startWithModeAction(_ sender: NSMenuItem) {
-        startWorker(mode: SleepMode(rawValue: sender.tag) ?? .preventSleep)
+        if let window = window, window.isVisible {
+            alert.beginSheetModal(for: window) { response in handleResponse(response) }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            handleResponse(alert.runModal())
+        }
     }
 
     func currentSleepMode() -> SleepMode {
@@ -460,6 +474,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
             try process.run()
             workerProcess = process
             startCaffeinate(watchingPid: process.processIdentifier, mode: resolvedMode)
+            // The worker takes a few seconds to boot (npm, then tsx
+            // transpiling) before it writes its first heartbeat, so an
+            // immediate reload would still show it as stopped.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+                self?.webView.reload()
+            }
         } catch {
             NSLog("Failed to start worker: \(error)")
         }
@@ -530,6 +550,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSToolbarDelegate, WKNavigat
             try? killProcess.run()
         }
         refreshStatusItem()
+        webView.reload()
     }
 
     // MARK: - WKNavigationDelegate
