@@ -415,6 +415,10 @@ export default async function Home() {
   }
 
   const stars = await getGitHubStars();
+  // Set NEXT_PUBLIC_SHOWCASE=true only on the public-facing showcase
+  // deployment (nudge1-app.vercel.app) — everyone's own real, working
+  // instance should offer a login, not marketing copy.
+  const isShowcase = process.env.NEXT_PUBLIC_SHOWCASE === "true";
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
@@ -449,14 +453,23 @@ export default async function Home() {
               </svg>
               {stars !== null && <span>{formatStars(stars)}</span>}
             </a>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
-            >
-              TOTALLY FREE!
-            </a>
+            {isShowcase ? (
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
+              >
+                TOTALLY FREE!
+              </a>
+            ) : (
+              <Link
+                href="/login"
+                className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
+              >
+                Login
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -490,12 +503,21 @@ export default async function Home() {
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
+              href="#install"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-accent/20 transition hover:bg-accent-hover hover:shadow-accent/30"
             >
               Get started
+            </a>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface/60 px-7 py-3 text-sm font-semibold text-foreground transition hover:border-border-hover hover:bg-surface-hover"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 fill-current">
+                <path d={githubIconPath} />
+              </svg>
+              GitHub
             </a>
             <a
               href="#how"
