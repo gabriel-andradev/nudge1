@@ -14,7 +14,7 @@ Open source, self-hosted Instagram comment-to-DM automation.
 
 Someone comments `LINK` on your reel, and they get a DM with your link a second later. That is the whole idea. Nudge1 watches the comments on your Instagram posts, and when a comment matches a keyword you set, it sends that person a private reply through the official Meta API. You can also post a public reply under the comment at the same time.
 
-ManyChat does this and charges a monthly fee. Nudge1 is the same core feature, free, running on your own infrastructure, with no seat limits and no plan caps.
+Comment-to-DM tools charge a monthly fee for this. Nudge1 is the same core feature, free, running on your own infrastructure, with no seat limits and no plan caps.
 
 > If this saves you a subscription or a weekend of building, a star on the repo genuinely helps other people find it.
 
@@ -318,7 +318,7 @@ place.
 ## Support this project
 
 Nudge1 is free, with no subscription and no plan caps. If it saved you a
-ManyChat bill or a weekend of building this yourself, a coffee goes a long
+monthly bill or a weekend of building this yourself, a coffee goes a long
 way: [buymeacoffee.com/mike1ros.jpg](https://buymeacoffee.com/mike1ros.jpg)
 
 ## Star the repo
