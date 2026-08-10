@@ -19,9 +19,10 @@ The web app and the worker must share the same `DATABASE_URL`, the same `REDIS_U
 
 ## What you need first
 
+- [Node.js](https://nodejs.org) installed (the LTS version). Needed to install dependencies, run migrations, and build the Mac worker app if you're using it.
 - A Facebook account. Meta developer registration is built on it. There is no Instagram-only path.
 - An Instagram Business or Creator account. A personal account cannot be connected. Switch it in the Instagram app under Settings, Account type, if needed.
-- A [Resend](https://resend.com) account for login emails, with a verified sender domain. Login is email magic links only, so without this nobody can sign in.
+- A [Resend](https://resend.com) account for login emails. Login is email magic links only, so without this nobody can sign in. Self-hosting just for yourself? Skip domain verification entirely and use Resend's built-in `onboarding@resend.dev` sender — it only delivers to the email your Resend account itself signed up with, which is exactly what a single-user instance needs. A verified sender domain is only required if other people also need to receive login emails.
 - Somewhere to host. The recommended setup, used throughout this guide, is Vercel for the web app and Railway for the worker plus Postgres and Redis. Both have free tiers that are enough to run this for a single account — though Railway's free tier is a trial, not forever. If you have a Mac you keep around, running the worker there instead via [`mac-app/`](../mac-app) costs nothing, ever.
 
 ## Hosting and your domain
@@ -120,7 +121,7 @@ Copy `.env.example` to `.env` for local work, or set these in Vercel and Railway
 | `DATABASE_URL` | PostgreSQL connection string. Public Railway URL on Vercel; internal on the worker. |
 | `REDIS_URL` | Redis connection string. Must support blocking commands, so an HTTP-only Redis will not work with BullMQ. |
 | `RESEND_API_KEY` | Resend key. Login is email magic links only, so without this nobody can sign in. |
-| `EMAIL_FROM` | A sender on a domain you verified in Resend. The placeholder will not deliver. |
+| `EMAIL_FROM` | A sender on a domain you verified in Resend, or `onboarding@resend.dev` if you're the only person who needs to log in (see [What you need first](#what-you-need-first)). The placeholder will not deliver. |
 | `META_GRAPH_API_VERSION` | Graph API version, for example `v25.0`. |
 | `INSTAGRAM_APP_ID` | From the Meta app, see Step 6. |
 | `INSTAGRAM_APP_SECRET` | From the Meta app. |
@@ -155,11 +156,13 @@ Go to [developers.facebook.com/apps](https://developers.facebook.com/apps) and c
 - App type: Business.
 - Contact email: one you actually check.
 
-When it asks you to add a use case, filter to All, then choose Manage messaging and content on Instagram. Do not pick "Create and manage ads with Marketing API", and do not pick "Authenticate with Facebook Login". Nudge1 uses Instagram Login. Picking the Facebook Login variant makes the OAuth flow fail later with a mismatched client error.
+When it asks you to add a use case, filter to All, then choose Manage messaging and content on Instagram. Do not pick "Create and manage ads with Marketing API", and do not pick "Authenticate with Facebook Login". Nudge1 uses Instagram Login. Picking the Facebook Login variant makes the OAuth flow fail later with a mismatched client error — and the two use cases can't coexist on one app, with no way to remove one once added. If you pick wrong, delete the whole app and start over rather than trying to fix it in place.
 
 If you accidentally added the Marketing API use case, remove it. It has its own heavy review requirements and can block publishing.
 
 ### Step 5: Collect the three secrets
+
+Before you copy anything, on that same Instagram, "API setup with Instagram login" page, find the "Add required messaging permissions" panel near the top and click "Add all required permissions" (`instagram_business_basic`, `instagram_business_manage_comments`, `instagram_business_manage_messages`). Skip it and webhook subscriptions and tokens quietly stop working later, for no obvious reason.
 
 There are two app secrets and two app IDs, which is confusing. Here is what maps to what.
 
@@ -170,6 +173,8 @@ There are two app secrets and two app IDs, which is confusing. Here is what maps
 | `FACEBOOK_APP_SECRET` | App settings, Basic, App secret, click Show |
 
 The Instagram app ID is not the same number as the Facebook App ID shown on the Basic settings page. Use the one under the Instagram product.
+
+Be careful revealing `INSTAGRAM_APP_SECRET`: the "Show" button sits right next to a "Reset" button, with no confirmation dialog. Reset immediately regenerates the secret and silently invalidates whatever you already copied — click Show, not Reset. If OAuth ever starts failing with a generic "verification code" / `redirect_uri` error after everything else checks out (Steps 6 and 7 below are both correct), this is the first thing to check: open Meta's dashboard and compare the secret shown there against what's actually stored in your environment.
 
 Nudge1 verifies webhook signatures against both `FACEBOOK_APP_SECRET` and `INSTAGRAM_APP_SECRET`, so you do not have to guess which one Meta signs with. Set both.
 
@@ -200,6 +205,8 @@ https://your-app.vercel.app/api/instagram/callback
 
 No trailing slash. If this is missing or wrong, connecting an account fails with a redirect_uri mismatch. You can register more than one, which is useful if you change domains later; keep the old and new both listed.
 
+There is a second, separate redirect URI list you also need: App dashboard → Facebook Login for Business → Settings → Valid OAuth Redirect URIs. Yes, two places, both need the same URL. This second product tab exists because Instagram Business Login is built on top of Facebook Login for Business. "Use Strict Mode for redirect URIs" defaults to on, and with it on, a missing entry here fails every token exchange with the exact same misleading redirect_uri error — even though Meta's own Redirect URI Validator on the first page will report the URL as valid, because it only checks the first list.
+
 You do not need the "Embed URL" that Meta shows here. Nudge1 builds its own login URL. Users connect by opening your app, going to Settings, and clicking Connect Instagram.
 
 ### Step 8: Configure the webhook
@@ -226,6 +233,8 @@ https://your-app.vercel.app/privacy
 https://your-app.vercel.app/data-deletion
 https://your-app.vercel.app/terms
 ```
+
+Also set a Category under App settings, Basic — it's required to save that page, and Publish is blocked until it saves. Any category is fine; Nudge1 doesn't care which one you pick.
 
 Then publish. Depending on your access level, Meta may let you go live for your own tester accounts immediately, or it may require App Review first (see the last section).
 
@@ -369,7 +378,12 @@ or an action only I can do:
      resulting `mac-app/Nudge1.app` — do this for me, I should not have to
      type a URL into anything by hand. It needs the Xcode Command Line
      Tools; run `xcode-select --install` first if `swiftc` isn't found.
-   Confirm /api/health returns ok with the worker healthy either way.
+   Confirm /api/health returns ok with the worker healthy either way. If a
+   `git push` is needed and fails on commit author identity or missing
+   credentials, or if the local clone's `origin` isn't the fork Vercel's
+   "Deploy" button created (check with `git remote -v`), don't fight it —
+   `npx vercel --prod` deploys straight from the local files without going
+   through git at all, and works fine for a single-user setup like this.
 
 5. Meta app. Walk me through the Meta app section of docs/setup.md one step at a
    time. This is the slow part. Tell me exactly what to click and what to paste,

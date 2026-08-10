@@ -7,7 +7,7 @@ import {
 } from "crypto";
 import { getEncryptionKeyHex, requireEnv } from "@/lib/env";
 
-const INSTAGRAM_OAUTH_URL = "https://api.instagram.com/oauth/authorize";
+const INSTAGRAM_OAUTH_URL = "https://www.instagram.com/oauth/authorize";
 const INSTAGRAM_TOKEN_URL = "https://api.instagram.com/oauth/access_token";
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 16;
@@ -102,6 +102,7 @@ export async function exchangeCodeForToken(
 
   if (!response.ok) {
     const error = await response.json();
+    console.error("Instagram token exchange failed:", JSON.stringify(error));
     throw new Error(
       `Token exchange failed: ${error.error_message || JSON.stringify(error)}`
     );
