@@ -8,7 +8,7 @@ Open source, self-hosted Instagram comment-to-DM automation.
 [![Stars](https://img.shields.io/github/stars/mike1ros-jpg/nudge1?style=flat&color=black)](https://github.com/mike1ros-jpg/nudge1/stargazers)
 [![Built with Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
 
-![The Campaigns dashboard, showing stats, keywords, recent activity, and campaign cards](docs/assets/screenshot-campaigns.png)
+![The Campaigns dashboard, showing stats, keywords, recent activity, and campaign cards](https://openreply-three.vercel.app/screenshot-campaigns.png)
 
 </div>
 
