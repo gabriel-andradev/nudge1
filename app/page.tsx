@@ -428,16 +428,16 @@ export default async function Home() {
             <span className="text-base font-semibold text-foreground">Nudge1</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-2">
             <a
               href={BMC_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-white/5 hover:text-foreground"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-white/5 hover:text-foreground sm:h-11 sm:w-11"
               aria-label="Buy me a coffee"
               title="Buy me a coffee"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 fill-current">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-current sm:h-6 sm:w-6">
                 <path d="M18.5 3H2v10a5 5 0 0 0 5 5h5a5 5 0 0 0 5-5v-1h1.5a3.5 3.5 0 0 0 0-7H18.5V3ZM18 6.5h.5a1 1 0 0 1 0 2H18v-2ZM8 20h4a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2Z" />
               </svg>
             </a>
@@ -445,7 +445,7 @@ export default async function Home() {
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium text-muted transition hover:bg-white/5 hover:text-foreground"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-muted transition hover:bg-white/5 hover:text-foreground sm:gap-2 sm:px-3"
               aria-label="View Nudge1 on GitHub"
             >
               <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 fill-current">
@@ -458,14 +458,14 @@ export default async function Home() {
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
+                className="ml-0.5 inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-accent px-2.5 text-xs font-semibold text-white transition hover:bg-accent-hover sm:ml-1 sm:px-4 sm:text-sm"
               >
                 TOTALLY FREE!
               </a>
             ) : (
               <Link
                 href="/login"
-                className="ml-1 inline-flex h-9 items-center justify-center rounded-full bg-accent px-4 text-sm font-semibold text-white transition hover:bg-accent-hover"
+                className="ml-0.5 inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-accent px-2.5 text-xs font-semibold text-white transition hover:bg-accent-hover sm:ml-1 sm:px-4 sm:text-sm"
               >
                 Login
               </Link>
