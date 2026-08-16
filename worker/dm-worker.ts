@@ -10,8 +10,11 @@ const startedAt = new Date().toISOString();
 const HEARTBEAT_INTERVAL_MS = 60_000;
 // Polling safety net for comments that webhooks miss. Runs in the worker because
 // it must fire every few minutes and Vercel's free crons only run once a day.
+// 20 min, not 5: on Neon's free tier, a poll every 5 min lands right on the
+// default 5-min autosuspend threshold, so the database rarely gets a real
+// idle window and racks up compute hours even with zero real traffic.
 const POLL_INTERVAL_MS = Number(
-  process.env.COMMENT_POLL_INTERVAL_MS ?? 5 * 60_000
+  process.env.COMMENT_POLL_INTERVAL_MS ?? 20 * 60_000
 );
 
 console.log("[DM Worker] Started");

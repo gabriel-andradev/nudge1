@@ -136,7 +136,7 @@ Optional, for tuning the polling reconciler (defaults are fine to start):
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `COMMENT_POLL_INTERVAL_MS` | `300000` | How often the worker sweeps for missed comments (5 min). |
+| `COMMENT_POLL_INTERVAL_MS` | `1200000` | How often the worker sweeps for missed comments (20 min). A shorter interval on a free-tier database (Neon) can rack up compute hours, since a poll landing near the provider's autosuspend window keeps it from ever going idle. |
 | `COMMENT_POLL_MAX_PER_SWEEP` | `30` | Max new comments each campaign acts on per sweep. Keep it conservative; higher gets closer to Instagram's rate limits. |
 | `COMMENT_POLL_LOOKBACK_HOURS` | `72` | How far back a sweep considers comments. |
 
