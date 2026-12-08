@@ -1,8 +1,8 @@
-import { getMetaGraphApiVersion, requireEnv } from "@/lib/env";
+import { getMetaGraphApiVersion } from "@/lib/env";
 import { DEFAULT_UTC_OFFSET_MINUTES, formatDateKey } from "@/lib/utils/timezone";
 
 function instagramGraphBase() {
-  return `https://graph.instagram.com/${getMetaGraphApiVersion()}`;
+  return `https://graph.facebook.com/${getMetaGraphApiVersion()}`;
 }
 
 export class MetaApiError extends Error {
@@ -85,12 +85,6 @@ export interface InstagramMedia {
   permalink?: string;
   like_count?: number;
   comments_count?: number;
-}
-
-interface TokenResponse {
-  access_token: string;
-  token_type?: string;
-  expires_in?: number;
 }
 
 async function handleResponse<T>(response: Response): Promise<T> {
@@ -473,15 +467,22 @@ export async function getConversationMessages(
 }
 
 export async function getUserInfo(accessToken: string): Promise<InstagramUser> {
-  const url = new URL(`${instagramGraphBase()}/me`);
+  const url = new URL(`${instagramGraphBase()}/me/assigned_instagram_accounts`);
   url.searchParams.set(
     "fields",
-    "id,user_id,username,name,profile_picture_url,followers_count"
+    "id,username,name,profile_picture_url,followers_count"
   );
   url.searchParams.set("access_token", accessToken);
 
   const response = await fetch(url.toString());
-  return handleResponse<InstagramUser>(response);
+  const result = await handleResponse<{ data: InstagramUser[] }>(response);
+  const account = result.data?.[0];
+  if (!account) {
+    throw new PermissionError(
+      "No assigned Instagram account returned by Meta Unified Login. Make sure you selected your Instagram account during login."
+    );
+  }
+  return { ...account, user_id: account.id };
 }
 
 export interface FollowerGrowthDay {
@@ -534,9 +535,11 @@ const MEDIA_PAGE_SIZE = 100;
 
 export async function getUserMedia(
   accessToken: string,
-  limit = 25
+  limit = 25,
+  instagramAccountId?: string
 ): Promise<InstagramMedia[]> {
-  const url = new URL(`${instagramGraphBase()}/me/media`);
+  const igId = instagramAccountId ?? (await getUserInfo(accessToken)).id;
+  const url = new URL(`${instagramGraphBase()}/${igId}/media`);
   url.searchParams.set("fields", MEDIA_FIELDS);
   url.searchParams.set("limit", limit.toString());
   url.searchParams.set("access_token", accessToken);
@@ -554,11 +557,13 @@ export async function getUserMedia(
  */
 export async function getAllUserMedia(
   accessToken: string,
-  max = 500
+  max = 500,
+  instagramAccountId?: string
 ): Promise<InstagramMedia[]> {
   const results: InstagramMedia[] = [];
+  const igId = instagramAccountId ?? (await getUserInfo(accessToken)).id;
 
-  const first = new URL(`${instagramGraphBase()}/me/media`);
+  const first = new URL(`${instagramGraphBase()}/${igId}/media`);
   first.searchParams.set("fields", MEDIA_FIELDS);
   first.searchParams.set("limit", String(Math.min(MEDIA_PAGE_SIZE, max)));
   first.searchParams.set("access_token", accessToken);
@@ -578,36 +583,25 @@ export async function getAllUserMedia(
   return results.slice(0, max);
 }
 
+const SUAT_LIFETIME_SECONDS = 60 * 60 * 24 * 365 * 5;
+
 export async function getLongLivedToken(
-  shortLivedToken: string
+  token: string
 ): Promise<{ accessToken: string; expiresIn: number }> {
-  const url = new URL(`${instagramGraphBase()}/access_token`);
-  url.searchParams.set("grant_type", "ig_exchange_token");
-  url.searchParams.set("client_secret", requireEnv("INSTAGRAM_APP_SECRET"));
-  url.searchParams.set("access_token", shortLivedToken);
-
-  const response = await fetch(url.toString());
-  const data = await handleResponse<TokenResponse>(response);
-
+  // Unified Login returns a non-expiring System User Access Token (SUAT).
   return {
-    accessToken: data.access_token,
-    expiresIn: data.expires_in ?? 5184000,
+    accessToken: token,
+    expiresIn: SUAT_LIFETIME_SECONDS,
   };
 }
 
 export async function refreshLongLivedToken(
-  longLivedToken: string
+  token: string
 ): Promise<{ accessToken: string; expiresIn: number }> {
-  const url = new URL(`${instagramGraphBase()}/refresh_access_token`);
-  url.searchParams.set("grant_type", "ig_refresh_token");
-  url.searchParams.set("access_token", longLivedToken);
-
-  const response = await fetch(url.toString());
-  const data = await handleResponse<TokenResponse>(response);
-
+  // Unified Login SUAT tokens do not expire and cannot be refreshed via ig_refresh_token.
   return {
-    accessToken: data.access_token,
-    expiresIn: data.expires_in ?? 5184000,
+    accessToken: token,
+    expiresIn: SUAT_LIFETIME_SECONDS,
   };
 }
 
